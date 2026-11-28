@@ -1,0 +1,26 @@
+name: Notificação de investimento do dia
+
+on:
+  schedule:
+    # Roda a cada 15 min o dia inteiro — o próprio script decide se é hora de
+    # notificar (20h BRT) e evita duplicar. Isso protege contra o GitHub
+    # Actions atrasar/pular um horário de cron exato ocasionalmente.
+    - cron: '*/15 * * * *'
+  workflow_dispatch: {}    # permite disparar manualmente pra testar
+
+jobs:
+  notificar:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Instalar dependências
+        run: npm install web-push --no-save
+      - name: Verificar e notificar
+        env:
+          VAPID_PUBLIC_KEY: ${{ secrets.VAPID_PUBLIC_KEY }}
+          VAPID_PRIVATE_KEY: ${{ secrets.VAPID_PRIVATE_KEY }}
+          GH_DATA_TOKEN: ${{ secrets.GH_DATA_TOKEN }}
+        run: node scripts/notif-investido.js

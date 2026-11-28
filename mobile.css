@@ -1,0 +1,206 @@
+@media (max-width: 768px) {
+
+  body {
+    flex-direction: column !important;
+    height: 100dvh !important;
+    overflow: hidden !important;
+    -webkit-overflow-scrolling: touch;
+  }
+  body.login-open {
+    overflow: hidden !important;
+    height: 100dvh !important;
+  }
+
+  .sb { display: none !important; }
+
+  .main {
+    flex: 1 !important;
+    min-height: 0 !important;
+    width: 100% !important;
+    display: flex !important;
+    flex-direction: column !important;
+    overflow: hidden !important;
+  }
+
+  .topbar {
+    flex-shrink: 0 !important;
+    height: auto !important;
+    min-height: 46px !important;
+    padding: 8px 12px !important;
+    padding-top: calc(8px + env(safe-area-inset-top)) !important;
+    flex-wrap: wrap !important;
+    gap: 6px !important;
+  }
+  .topbar-title { font-size: 13px !important; }
+  #frase        { display: none !important; }
+  .chip         { display: none !important; }
+  #fs-status    { font-size: 10px !important; }
+
+  .pg {
+    flex: 1 !important;
+    min-height: 0 !important;
+    max-height: none !important;
+    overflow-y: scroll !important;
+    -webkit-overflow-scrolling: touch !important;
+    padding: 12px !important;
+    padding-bottom: calc(80px + env(safe-area-inset-bottom)) !important;
+    height: auto !important;
+  }
+
+  /* Tabelas — fix do conflito .ts.tw */
+  .tw {
+    display: block !important;
+    overflow-x: auto !important;
+    -webkit-overflow-scrolling: touch !important;
+    width: 100% !important;
+    max-width: 100% !important;
+  }
+  .ts {
+    max-height: none !important;
+    overflow-y: visible !important;
+  }
+  .ts.tw {
+    overflow-x: auto !important;
+    overflow-y: visible !important;
+    -webkit-overflow-scrolling: touch !important;
+  }
+  [data-mob-wrap-div] {
+    display: block !important;
+    overflow-x: auto !important;
+    -webkit-overflow-scrolling: touch !important;
+    width: 100% !important;
+  }
+  table {
+    display: table !important;
+    white-space: nowrap !important;
+    font-size: 12px !important;
+    border-collapse: collapse !important;
+  }
+  thead { display: table-header-group !important; }
+  tbody { display: table-row-group !important; }
+  tfoot { display: table-footer-group !important; }
+  th, td { padding: 7px 8px !important; white-space: nowrap !important; }
+  .panel, .pb, .card, .ph { overflow: visible !important; }
+
+  /* Grids */
+  .g2, .cockpit           { grid-template-columns: 1fr 1fr !important; }
+  .g3, .g4, .g5           { grid-template-columns: 1fr 1fr !important; }
+  .row2                   { grid-template-columns: 1fr !important; }
+  div[style*="grid-template-columns:1fr 1fr 1fr"] { grid-template-columns: 1fr !important; }
+
+  /* Cards */
+  .card .val { font-size: 16px !important; }
+  .card .lbl { font-size: 10px !important; }
+
+  /* Botões */
+  .btn { padding: 9px 12px !important; font-size: 13px !important; touch-action: manipulation !important; min-height: 38px; }
+  .bsm  { padding: 7px 10px !important; font-size: 12px !important; }
+  .brow { gap: 6px !important; flex-wrap: wrap !important; }
+
+  .ni, .pill, [onclick], button, select, .sel, .btn {
+    touch-action: manipulation !important;
+    -webkit-tap-highlight-color: rgba(139,92,246,.15);
+  }
+
+  input, select, textarea, .inp, .sel,
+  .fg input, .fg select, .fg textarea {
+    font-size: 16px !important;
+    padding: 10px !important;
+  }
+
+  .f2, .f3 { grid-template-columns: 1fr !important; }
+  .fg      { gap: 12px !important; }
+
+  /* Modal */
+  .mbg {
+    padding: 0 !important;
+    align-items: flex-end !important;
+    z-index: 1500 !important;
+  }
+  .modal {
+    width: 100% !important;
+    max-height: 92dvh !important;
+    overflow-y: auto !important;
+    -webkit-overflow-scrolling: touch !important;
+    border-radius: 18px 18px 0 0 !important;
+    padding: 18px !important;
+    padding-bottom: calc(18px + env(safe-area-inset-bottom)) !important;
+    margin: 0 !important;
+  }
+  .modal.lg { width: 100% !important; }
+  .macts    { gap: 8px !important; flex-wrap: wrap !important; }
+  .macts .btn { flex: 1 !important; justify-content: center !important; min-width: 120px; }
+
+  /* Login — scroll para o botão não ficar atrás do teclado iOS */
+  .login-bg {
+    overflow-y: auto !important;
+    -webkit-overflow-scrolling: touch !important;
+  }
+  .login-wrap {
+    flex-direction: column !important; width: 100% !important;
+    min-height: 100dvh !important; border-radius: 0 !important;
+    border: none !important; box-shadow: none !important;
+    overflow: visible !important;
+  }
+  .login-brand { display: none !important; }
+  .login-form-side {
+    width: 100% !important; flex: 1 !important;
+    padding: 40px 28px calc(40px + env(safe-area-inset-bottom)) !important;
+    display: flex !important; flex-direction: column !important;
+    justify-content: flex-start !important; overflow-y: visible !important;
+  }
+  .login-logo-mob {
+    display: flex !important; flex-direction: column !important;
+    align-items: center !important; margin-bottom: 28px !important;
+  }
+  .login-logo-mob img {
+    width: 120px !important; height: auto !important; display: block !important;
+    margin: 0 auto 16px !important; filter: drop-shadow(0 0 28px rgba(107,33,168,.9)) !important;
+  }
+  .login-logo-mob .t1 {
+    font-size: 18px !important; font-weight: 900 !important; letter-spacing: 4px !important;
+    color: #fff !important; text-transform: uppercase !important; text-align: center !important;
+  }
+  .login-logo-mob .t1 em { color: #8b5cf6 !important; font-style: normal !important; }
+  .login-input  { font-size: 16px !important; padding: 14px 16px !important; border-radius: 10px !important; }
+  .login-btn    { padding: 15px !important; font-size: 14px !important; margin-top: 6px !important; }
+  .login-field  { margin-bottom: 12px !important; }
+  .login-label  { font-size: 11px !important; font-weight: 700 !important; display: block !important; }
+
+  /* Notificações */
+  div[style*="z-index:9000"] {
+    bottom: calc(70px + env(safe-area-inset-bottom)) !important;
+    right: 12px !important; left: 12px !important; max-width: none !important;
+  }
+
+  /* Bottom nav */
+  .mob-nav {
+    display: flex !important; position: fixed !important;
+    bottom: 0 !important; left: 0 !important; right: 0 !important;
+    height: calc(58px + env(safe-area-inset-bottom)) !important;
+    padding-bottom: env(safe-area-inset-bottom) !important;
+    background: var(--w) !important; border-top: 1px solid var(--bdr2) !important;
+    z-index: 1000 !important;
+  }
+  .mob-nav-btn {
+    flex: 1 !important; display: flex !important; flex-direction: column !important;
+    align-items: center !important; justify-content: center !important; gap: 2px !important;
+    cursor: pointer !important; color: var(--t3) !important; font-size: 9px !important;
+    font-weight: 600 !important; padding: 6px 2px !important; border: none !important;
+    background: none !important; touch-action: manipulation !important;
+    -webkit-tap-highlight-color: transparent !important;
+  }
+  .mob-nav-btn .ico { font-size: 19px !important; line-height: 1 !important; }
+  .mob-nav-btn.on   { color:var(--ouro) !important; }
+
+}
+
+/* Dashboard: painel de bordo com 2 blocos por linha no celular */
+@media (max-width: 600px){
+  .dgrid{grid-template-columns:1fr 1fr !important;gap:8px !important}
+  .dtile{padding:10px 11px !important;border-radius:10px !important}
+  .dtile .dv{font-size:15px !important}
+  .dtile .ds{font-size:10px !important;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+  .dtile .dd{display:none !important}
+  .dtile .dst{display:none !important}
+}

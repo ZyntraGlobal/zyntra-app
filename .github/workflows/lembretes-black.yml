@@ -1,0 +1,31 @@
+name: Lembretes da Black (28/11 a 04/12)
+
+on:
+  schedule:
+    # A cada 15 min; o script decide se é hora de algum lembrete e não repete.
+    # Depois de 04/12 o script não faz mais nada (pode apagar este arquivo).
+    - cron: '*/15 * * * *'
+  workflow_dispatch:
+    inputs:
+      teste:
+        description: 'Mandar um aviso de teste agora (sim/nao)'
+        required: false
+        default: 'nao'
+
+jobs:
+  lembrar:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Instalar dependências
+        run: npm install web-push --no-save
+      - name: Lembretes e conferência do site
+        env:
+          VAPID_PUBLIC_KEY: ${{ secrets.VAPID_PUBLIC_KEY }}
+          VAPID_PRIVATE_KEY: ${{ secrets.VAPID_PRIVATE_KEY }}
+          GH_DATA_TOKEN: ${{ secrets.GH_DATA_TOKEN }}
+          LEMBRETE_TESTE: ${{ github.event.inputs.teste }}
+        run: node scripts/lembretes-black.js
