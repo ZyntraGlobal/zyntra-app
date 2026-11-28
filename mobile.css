@@ -197,11 +197,7 @@
 
 /* Dashboard: painel de bordo com 2 blocos por linha no celular */
 @media (max-width: 600px){
-  .dgrupos{column-gap:8px !important}
-  .dgrupo{flex:1 1 100% !important}
-  .dgrupo.dg1{flex:1 1 calc(50% - 4px) !important}
-  .dgrupo .dgrid{grid-template-columns:1fr 1fr !important;gap:8px !important}
-  .dgrupo.dg1 .dgrid{grid-template-columns:1fr !important}
+  .dgrid{grid-template-columns:1fr 1fr !important;gap:8px !important}
   .dtile .dh{flex-wrap:nowrap !important}
   .dtile{padding:10px 11px !important;border-radius:10px !important}
   .dtile .dv{font-size:15px !important}
