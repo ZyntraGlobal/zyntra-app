@@ -514,6 +514,7 @@ input:focus,select:focus,textarea:focus{border-color:#ff2e93!important;box-shado
   <div class="ni" id="ni-torre" onclick="ir('torre',this)"><span class="ico">🗼</span><span class="lbl">Torre de Comando</span></div>
   <div class="ni" id="ni-cofre" onclick="ir('cofre',this)"><span class="ico">🔐</span><span class="lbl">Cofre</span></div>
   <div class="ni" id="ni-site" onclick="ir('site',this)"><span class="ico">🌐</span><span class="lbl">Atividade do Site</span></div>
+  <div class="ni" id="ni-clientes" onclick="ir('clientes_site',this)"><span class="ico">🛍️</span><span class="lbl">Clientes no Site</span></div>
   <div class="ni" onclick="fazerBackupG()" id="ni-backup"><span class="ico">💾</span><span class="lbl">Backup</span></div>
   <div class="ni" onclick="sairSistema()" id="ni-sair"><span class="ico">🚪</span><span class="lbl">Sair</span></div>
 </nav>
@@ -1145,12 +1146,12 @@ function ir(tipo,arg,el){
   if(el)el.classList.add('on');
   _curPage=tipo;_curMes=arg||0;
   // 'usuarios' é sempre exclusivo do dono, nunca liberável por permissão
-  if((tipo==='usuarios'||tipo==='mensal'||tipo==='site'||tipo==='torre'||tipo==='reembolsos'||tipo==='cofre')&&_isFuncionario()){_bloqueadoFunc();document.getElementById('ptitle').textContent='Acesso Restrito';return;}
+  if((tipo==='usuarios'||tipo==='mensal'||tipo==='site'||tipo==='clientes_site'||tipo==='torre'||tipo==='reembolsos'||tipo==='cofre')&&_isFuncionario()){_bloqueadoFunc();document.getElementById('ptitle').textContent='Acesso Restrito';return;}
   if(!_paginaPermitida(tipo)){
     if(tipo==='dash'&&_isFuncionario()){document.getElementById('ptitle').textContent='Início';pInicioFunc();return;}
     _bloqueadoFunc();document.getElementById('ptitle').textContent='Acesso Restrito';return;
   }
-  var titulos={dash:'Dashboard',est_produtos:'Estoque — Produtos',est_fin:'Estoque — Financeiro',est_mov:'Estoque — Movimentações',est_alertas:'Estoque — Alertas',rtu_lanc:'Controle RTU — Lançamentos',rtu_resumo:'Controle RTU — Resumo Anual',notif:'Alertas & Notificações',fornecedores:'Fornecedores',compras:'Compras — Lista de Compras',pendencias:'Avisos & Pendências',marketplaces:'Marketplaces — Saldo & A Receber',gateways:'Gateways — Saldo & Retenções',investimentos:'Investimentos — Aplicações por Conta',usuarios:'Usuários & Acessos',inicio:'Início',mensal:'Resumo Mensal',chargebacks:'Chargebacks — Stark Bank',recebimentos:'Recebimentos — Stark Bank',site:'Atividade do Site — zyntraglobal.com.br',torre:'Torre de Comando — site, domínio, e-mail e acessos',cofre:'Cofre — anotações secretas (cifradas com seu PIN)',reembolsos:'Reembolsos — Central do site'};
+  var titulos={dash:'Dashboard',est_produtos:'Estoque — Produtos',est_fin:'Estoque — Financeiro',est_mov:'Estoque — Movimentações',est_alertas:'Estoque — Alertas',rtu_lanc:'Controle RTU — Lançamentos',rtu_resumo:'Controle RTU — Resumo Anual',notif:'Alertas & Notificações',fornecedores:'Fornecedores',compras:'Compras — Lista de Compras',pendencias:'Avisos & Pendências',marketplaces:'Marketplaces — Saldo & A Receber',gateways:'Gateways — Saldo & Retenções',investimentos:'Investimentos — Aplicações por Conta',usuarios:'Usuários & Acessos',inicio:'Início',mensal:'Resumo Mensal',chargebacks:'Chargebacks — Stark Bank',recebimentos:'Recebimentos — Stark Bank',site:'Atividade do Site — zyntraglobal.com.br',clientes_site:'Clientes no Site — quem entrou e o que fez',torre:'Torre de Comando — site, domínio, e-mail e acessos',cofre:'Cofre — anotações secretas (cifradas com seu PIN)',reembolsos:'Reembolsos — Central do site'};
   document.getElementById('ptitle').textContent=titulos[tipo]||(tipo==='pag'?'Pagamentos — '+MFULL[(arg||1)-1]+' 2026':tipo);
   if(tipo==='dash')pDash();
   else if(tipo==='est_produtos')pEstProdutos();
@@ -1173,6 +1174,7 @@ function ir(tipo,arg,el){
   else if(tipo==='recebimentos')pRecebimentos();
   else if(tipo==='reembolsos')pReembolsos();
   else if(tipo==='site')pSite();
+  else if(tipo==='clientes_site')pClientesSite();
   else if(tipo==='torre')pTorre();
   else if(tipo==='cofre')pCofre();
   else if(tipo==='inicio')pInicioFunc();
@@ -1297,124 +1299,89 @@ function pDash(){
   var pendStatus=(pendUrgentes.length>0||pendVencidas.length>0)?'red':pendAbertas.length>0?'amb':'grn';
   var pendLabel=pendUrgentes.length>0?pendUrgentes.length+' urgente'+(pendUrgentes.length>1?'s':''):pendVencidas.length>0?pendVencidas.length+' vencida'+(pendVencidas.length>1?'s':''):pendAbertas.length>0?pendAbertas.length+' em aberto':'Nada pendente';
 
-  var h='<div style="margin-bottom:8px"><span style="font-size:11px;color:var(--t3)">'+new Date().toLocaleDateString('pt-BR',{weekday:'long',day:'2-digit',month:'long',year:'numeric'})+'</span></div>';
-  h+='<div style="display:grid;grid-template-columns:1fr 1fr 1fr 1fr;gap:16px;margin-bottom:0">';
+  // ── PAINEL DE BORDO: um bloco por aba do menu (clique abre a aba) ──
+  var func=_isFuncionario();
+  var podeVer=function(t){if(func&&(t==='usuarios'||t==='mensal'||t==='site'||t==='clientes_site'||t==='torre'||t==='reembolsos'||t==='cofre'))return false;return _paginaPermitida(t);};
+  var cor=function(st){return st==='red'?'var(--red)':st==='amb'?'var(--amb)':st==='blu'?'#8cc5c7':st==='off'?'var(--t3)':'var(--grn)';};
+  var tile=function(t,ico,tit,val,sub,st,stTxt,onclick,det){
+    if(!podeVer(t))return '';
+    var c=cor(st);
+    return '<div class="dtile" onclick="'+onclick+'" style="background:var(--w);border:1px solid var(--bdr);border-left:3px solid '+c+';border-radius:12px;padding:12px 14px;cursor:pointer;transition:transform .15s;min-width:0" onmouseover="this.style.transform=\'translateY(-2px)\'" onmouseout="this.style.transform=\'none\'">'+
+      '<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px">'+
+        '<div style="display:flex;align-items:center;gap:7px;min-width:0"><span style="font-size:16px">'+ico+'</span><span style="font-size:10.5px;font-weight:700;color:var(--t2);text-transform:uppercase;letter-spacing:.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">'+tit+'</span></div>'+
+        '<span style="display:flex;align-items:center;gap:5px;font-size:9.5px;font-weight:600;color:'+c+';white-space:nowrap"><span style="width:6px;height:6px;border-radius:50%;background:'+c+'"></span><span class="dst">'+stTxt+'</span></span>'+
+      '</div>'+
+      '<div class="dv" style="font-size:19px;font-weight:800;color:var(--t);letter-spacing:-.3px;line-height:1.2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">'+val+'</div>'+
+      '<div class="ds" style="font-size:11px;color:var(--t3);margin-top:3px;line-height:1.35">'+sub+'</div>'+
+      (det&&det.length?'<div class="dd" style="display:flex;flex-wrap:wrap;gap:4px 12px;margin-top:8px;padding-top:8px;border-top:1px solid var(--bdr);font-size:10.5px;color:var(--t3)">'+det.map(function(d){return '<span>'+d[0]+' <b style="color:'+(d[2]||'var(--t2)')+'">'+d[1]+'</b></span>';}).join('')+'</div>':'')+
+    '</div>';
+  };
+  var secao=function(titulo,tiles){tiles=tiles.join('');return tiles?'<div class="sec" style="margin:18px 0 8px">'+titulo+'</div><div class="dgrid" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:10px">'+tiles+'</div>':'';};
+  var nav=function(t,extra){return (extra||'')+"ir('"+t+"',document.querySelector('.ni[onclick*=&quot;ir(\\'"+t+"\\'&quot;]'))";};
 
-  // Card Estoque
-  h+=modCard('📦','Estoque',R(totalVal),'gold',totalQty+' un · '+totalDisp+' disponíveis · '+totalProd+' SKUs',estStatus,estLabel,"ir('est_produtos')",[
-    ['Valor parado',R(totalVal),'var(--ouro)'],
-    ['Unidades',totalQty+' un','var(--grn)'],
-    ['Sem estoque',semEst,semEst>0?'var(--red)':'var(--t3)']
-  ]);
+  // dados extras
+  var rm=_resumoMes(mes);
+  var totalVenda=DB.produtos.reduce(function(a,p){return a+(p.qty*(p.preco||p.cmv||0));},0);
+  var totalCusto=DB.produtos.reduce(function(a,p){return a+(p.qty*(p.cmv||0));},0);
+  var forn=DB.fornecedores||[];
+  var fornAprov=forn.filter(function(f){return f.cadStatus==='Aprovado';}).length,fornAnal=forn.filter(function(f){return f.cadStatus==='Em análise';}).length;
+  var usu=DB.usuarios||[],usuAtivos=usu.filter(function(u){return u.ativo;}).length;
+  var cofreN=Array.isArray(DB.cofreItens)?DB.cofreItens.length:0;
+  var cbTodos=DB.chargebacks||[],cbN=0,cbDefSoma=0,cbUrgN=0;
+  try{var cbDef=cbTodos.filter(function(c){return _cbSituacao(c)==='defender';});cbDefSoma=_cbSoma(cbDef);
+    cbN=cbDef.length+(DB.cbAvisos||[]).reduce(function(a,x){return a+(x.resolvido?0:_cbFaltamCadastrar(x));},0);
+    cbUrgN=cbDef.filter(function(c){var d=c.prazo?diasAte(c.prazo):null;return d!==null&&d<=2;}).length;}catch(e){}
+  var rcApi=DB.starkConta&&DB.starkConta.origem==='api'?DB.starkConta:null,rcProx=rcApi&&rcApi.porDia?rcApi.porDia[0]:null;
+  var invTodos=DB.investimentos||[],invAplic=invTodos.reduce(function(a,i){return a+(Number(i.valorAplicado)||0);},0),invAtual=invTodos.reduce(function(a,i){return a+(Number(i.valorAtual)||0);},0);
+  var invDesat=invTodos.filter(function(i){return i.atualizadoEm&&_diasEmAberto(i.atualizadoEm)>=30;}).length;
+  // abas que leem o site ao vivo: mostra o que já foi carregado nesta sessão
+  var tRes=Object.keys(_torre.res).map(function(k){return _torre.res[k].s;});
+  var tBad=tRes.filter(function(x){return x==='bad';}).length,tWarn=tRes.filter(function(x){return x==='warn';}).length;
+  var rbPend=_rb.dados?(_rb.dados.solicitacoes||[]).filter(function(x){return x.status==='pendente'||x.status==='info';}).length:null;
+  var siteEv=_site.ev||[],pedEv=siteEv.filter(function(e){return _siteQuem(e)===SITE_PEDRO;});
+  var acsL=_acs.dados?_acsLista():null;
+  var pedAcs=acsL?acsL.find(function(u){return u.login===SITE_PEDRO;}):null;
+  var pedUlt=_acsMax(pedAcs?pedAcs._ult:'',pedEv[0]?String(pedEv[0].date_local||'').slice(0,19):'');
+  var cliL=acsL?acsL.filter(function(u){return !_acsEquipe(u);}):null;
+  var hojeK=_acsDesde(0).slice(0,10);
+  var cliAgora=cliL?cliL.filter(function(u){return _acsMin(u.ultima_atividade)<15;}).length:0,cliHoje=cliL?cliL.filter(function(u){return String(u._ult).slice(0,10)===hojeK;}).length:0;
+  var ligado=!!(DB.siteMon&&DB.siteMon.senhaEnc),aberto=!!_site.auth;
+  var siteSt=(!ligado||!aberto)?'off':'grn',siteTxt=!ligado?'não conectado':!aberto?'abrir com PIN':'ao vivo';
 
-  // Card Pagamentos
-  h+=modCard('💳','Pagamentos '+nm,R(totalPag),'gold',pagMes.length+' conta'+(pagMes.length!==1?'s':'')+' este mês',pagStatus,pagLabel,"ir('pag',"+mes+")",[
-    ['Pago',R(pago),'var(--grn)'],
-    ['Pendentes',pendente,pendente>0?'var(--amb)':'var(--t3)'],
-    ['Atrasados',atrasado,atrasado>0?'var(--red)':'var(--t3)']
-  ]);
+  var h='<div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:6px;margin-bottom:2px"><span style="font-size:11px;color:var(--t3)">'+new Date().toLocaleDateString('pt-BR',{weekday:'long',day:'2-digit',month:'long',year:'numeric'})+'</span><span style="font-size:11px;color:var(--t3)">Clique em qualquer bloco para abrir a aba</span></div>';
 
-  // Card RTU
-  h+=modCard('🏦','Controle RTU',R(totalRtu),'gold','Compras no regime RTU 2026',rtuStatus,rtuLabel,"ir('rtu_lanc')",[
-    ['Limite anual',R(RTU_CONFIG.limiteAnual),'var(--t3)'],
-    ['Saldo',R(saldoRtu),rtuStatus==='red'?'var(--red)':rtuStatus==='amb'?'var(--amb)':'var(--grn)'],
-    ['Lançamentos',DB.rtu.filter(function(r){return r.valor;}).length,'var(--t)']
+  h+=secao('📊 Visão geral e avisos',[
+    tile('mensal','📅','Resumo '+nm,R(rm.blVendido),rm.blPedidos+' pedido(s) Bling · lucro '+R(rm.blLucro),rm.blLucro>=0?'grn':'red',rm.blLucro>=0?'no azul':'no vermelho',nav('mensal'),[['Pago',R(rm.pgPago),'var(--grn)'],['Atrasado',R(rm.pgAtrasado),rm.pgAtrasado>0?'var(--red)':'']]),
+    tile('pendencias','📌','Pendências',pendAbertas.length+' em aberto',R(pendValorEnvolvido)+' envolvidos',pendStatus,pendLabel,nav('pendencias'),[['Vencidas',pendVencidas.length,pendVencidas.length?'var(--red)':''],['Urgentes',pendUrgentes.length,pendUrgentes.length?'var(--red)':'']]),
+    tile('pag','💳','Pagamentos '+nm,R(totalPag),pagMes.length+' conta(s) no mês',pagStatus,pagLabel,"ir('pag',"+mes+")",[['Pago',R(pago),'var(--grn)'],['Pendentes',pendente,pendente?'var(--amb)':''],['Atrasados',atrasado,atrasado?'var(--red)':'']])
   ]);
-
-  // Card Compras
-  h+=modCard('🔗','Pedidos Bling',R(blingValorTotal),'gold',blingNPedidos+' pedido'+(blingNPedidos!==1?'s':'')+' em aberto · '+blingAComprar.length+' ite'+(blingAComprar.length!==1?'ns':'m')+' a comprar',comprasStatus,comprasLabel,"_comprasSecao='bling';ir('compras')",[
-    ['Pedidos',blingNPedidos,'var(--ouro)'],
-    ['Comprados',blingComprados,blingComprados>0?'var(--grn)':'var(--t3)'],
-    ['Sem custo',blingSemCusto,blingSemCusto>0?'var(--amb)':'var(--t3)'],
-    ['Investir',R(blingInvestir),blingInvestir>0?'var(--t)':'var(--t3)'],
-    ['Total investido',R(blingInvestido),blingInvestido>0?'var(--grn)':'var(--t3)']
+  h+=secao('📦 Estoque',[
+    tile('est_produtos','📦','Produtos',R(totalVal),totalQty+' un · '+totalDisp+' disponíveis · '+totalProd+' SKUs',estStatus,estLabel,nav('est_produtos'),[['Sem estoque',semEst,semEst?'var(--red)':'']]),
+    tile('est_fin','💹','Financeiro estoque',R(totalVenda),'valor de venda do que está parado',totalVenda>=totalCusto?'grn':'amb','margem '+R(totalVenda-totalCusto),nav('est_fin'),[['Custo',R(totalCusto)]]),
+    tile('est_mov','🔁','Movimentações',rm.mvEntradas+' ↑ / '+rm.mvSaidas+' ↓','unidades que entraram / saíram em '+nm,'blu',(DB.mov||[]).length+' no total',nav('est_mov')),
+    tile('est_alertas','🚨','Alertas stock',(semEst+baixo)+' produto(s)',semEst+' sem estoque · '+baixo+' abaixo do mínimo',semEst?'red':baixo?'amb':'grn',semEst||baixo?'repor':'tudo ok',nav('est_alertas'))
   ]);
-
-  h+='</div>';
-
-  // Card Pendências — linha própria, fora do grid apertado dos outros 4
-  h+='<div style="display:grid;grid-template-columns:1fr;gap:16px;margin-top:16px">';
-  h+=modCard('📌','Pendências',pendAbertas.length,'gold',pendTodos.length+' registrada'+(pendTodos.length!==1?'s':'')+' · '+R(pendValorEnvolvido)+' envolvidos',pendStatus,pendLabel,"ir('pendencias')",[
-    ['Em aberto',pendAbertas.length,pendAbertas.length>0?'var(--amb)':'var(--t3)'],
-    ['Vencidas',pendVencidas.length,pendVencidas.length>0?'var(--red)':'var(--t3)'],
-    ['Urgentes',pendUrgentes.length,pendUrgentes.length>0?'var(--red)':'var(--t3)']
+  h+=secao('🤝 Compras, fornecedores e RTU',[
+    tile('fornecedores','🤝','Fornecedores',forn.length+' cadastrado(s)',fornAprov+' aprovado(s) · '+fornAnal+' em análise',fornAnal?'amb':'grn',fornAnal?'aguardando':'ok',nav('fornecedores')),
+    tile('compras','🔗','Pedidos Bling',R(blingValorTotal),blingNPedidos+' pedido(s) em aberto · '+blingAComprar.length+' item(ns)',comprasStatus,comprasLabel,nav('compras',"_comprasSecao='bling';"),[['Investir',R(blingInvestir)],['Sem custo',blingSemCusto,blingSemCusto?'var(--amb)':'']]),
+    tile('rtu_lanc','🏦','RTU — lançamentos',R(totalRtu),DB.rtu.filter(function(r){return r.valor;}).length+' lançamento(s) em 2026',rtuStatus,rtuLabel,nav('rtu_lanc'),[['Saldo',R(saldoRtu)]]),
+    tile('rtu_resumo','📈','RTU — resumo anual',pctRtu.toFixed(1)+'% do limite','limite '+R(RTU_CONFIG.limiteAnual),rtuStatus,rtuStatus==='grn'?'folga':'atenção',nav('rtu_resumo'))
   ]);
-  h+='</div>';
-  // Card Marketplaces — linha própria
-  h+='<div style="display:grid;grid-template-columns:1fr;gap:16px;margin-top:16px">';
-  h+=modCard('🏪','Marketplaces',R(mktTotal),'gold',mktComSaldo+' de '+COMPRA_PLATAFORMAS.length+' plataforma'+(COMPRA_PLATAFORMAS.length!==1?'s':'')+' com saldo lançado',mktStatus,mktLabel,"ir('marketplaces')",[
-    ['Saldo em conta',R(mktTotalSaldo),'var(--ouro)'],
-    ['Saques aguardando',R(mktTotalSaque),mktTotalSaque>0?'var(--grn)':'var(--t3)'],
-    ['Desatualizados',mktDesatualizados,mktDesatualizados>0?'var(--amb)':'var(--t3)']
+  h+=secao('💰 Dinheiro: marketplaces, gateways e investimentos',[
+    tile('marketplaces','🏪','Marketplaces',R(mktTotal),mktComSaldo+' plataforma(s) com saldo',mktStatus,mktLabel,nav('marketplaces'),[['Saques aguardando',R(mktTotalSaque)]]),
+    tile('gateways','💳','Saldo & retenções',R(gwDisp+gwRetTotal),'disponível '+R(gwDisp)+' · retido '+R(gwRetTotal),gwStatus,gwLabel,nav('gateways')),
+    tile('chargebacks','⚖️','Chargebacks',cbN+' para defender',R(cbDefSoma)+' em disputa',cbUrgN?'red':cbN?'amb':'grn',cbUrgN?cbUrgN+' prazo acabando':cbN?'defender':'nada a defender',nav('chargebacks')),
+    tile('recebimentos','💰','Recebimentos Stark',rcApi?R(rcApi.aReceberLiquido):'—',rcApi?(rcProx?'próximo '+R(rcProx.liquido)+' em '+rcProx.data:'nada agendado'):'conecte a API da Stark',rcApi?'grn':'amb',rcApi?'em conta '+R(rcApi.saldo):'sem dados',nav('recebimentos')),
+    tile('reembolsos','💸','Reembolsos',rbPend===null?'—':rbPend+' pedido(s)',rbPend===null?'abra para conferir no site':'aguardando a sua resposta',rbPend===null?'off':rbPend?'amb':'grn',rbPend===null?'abrir':rbPend?'responder':'em dia',nav('reembolsos')),
+    tile('investimentos','📊','Investimentos',R(invAtual),invTodos.length+' aplicação(ões)',invDesat?'amb':'grn',invDesat?invDesat+' desatualizado(s)':'em dia',nav('investimentos'),[['Aplicado',R(invAplic)],['Rendimento',R(invAtual-invAplic),invAtual-invAplic>=0?'var(--grn)':'var(--red)']])
   ]);
-  h+='</div>';
-  // Card Gateways — linha própria
-  h+='<div style="display:grid;grid-template-columns:1fr;gap:16px;margin-top:16px">';
-  h+=modCard('💳','Gateways',R(gwDisp+gwRetTotal),'gold',GATEWAYS.join(' · '),gwStatus,gwLabel,"ir('gateways')",[
-    ['Disponível agora',R(gwDisp),'var(--ouro)'],
-    ['Retido / a liberar',R(gwRetTotal),gwRetTotal>0?'#8cc5c7':'var(--t3)'],
-    ['Prazo vencido',gwVenc,gwVenc>0?'var(--amb)':'var(--t3)']
+  h+=secao('🛠️ Sistema e site',[
+    tile('usuarios','👥','Usuários do Gestão',usu.length+' login(s)',usuAtivos+' ativo(s)','blu','funcionários',nav('usuarios')),
+    tile('torre','🗼','Torre de comando',tRes.length?(tBad?tBad+' problema(s)':tWarn?tWarn+' aviso(s)':'Tudo normal'):'—',tRes.length?tRes.length+' itens conferidos':'abra para conferir site, domínio e e-mail',!tRes.length?'off':tBad?'red':tWarn?'amb':'grn',!tRes.length?'abrir':tBad?'ver agora':tWarn?'atenção':'ok',nav('torre')),
+    tile('cofre','🔐','Cofre',cofreN+' anotação(ões)','cifradas com o seu PIN','blu','protegido',nav('cofre')),
+    tile('site','🌐','Atividade do site',pedUlt?_siteData(pedUlt):(aberto?'—':'🔒'),pedUlt?'último acesso do Pedro'+(pedAcs&&pedAcs.sessoes&&pedAcs.sessoes.length?' · logado em '+pedAcs.sessoes.length+' aparelho(s)':''):'quem mexe no painel do site',siteSt,siteTxt,nav('site'),siteEv.length?[['Eventos carregados',siteEv.length]]:null),
+    tile('clientes_site','🛍️','Clientes no site',cliL?cliAgora+' agora · '+cliHoje+' hoje':(aberto?'—':'🔒'),'clientes logados na loja',cliL?(cliAgora?'grn':'blu'):siteSt,cliL?'ao vivo':siteTxt,nav('clientes_site'))
   ]);
-  h+='</div>';
-  // Card Chargebacks — linha própria (só pra quem pode ver a aba)
-  if(_paginaPermitida('chargebacks')){
-    var cbTodos=DB.chargebacks||[];
-    var cbSit=function(s){return cbTodos.filter(function(c){return _cbSituacao(c)===s;});};
-    var cbDef=cbSit('defender'),cbAna=cbSit('analise'),cbPerd=cbSit('perdido').concat(cbSit('naodef'));
-    var cbSemCad=(DB.cbAvisos||[]).reduce(function(a,x){return a+(x.resolvido?0:_cbFaltamCadastrar(x));},0);
-    var cbUrg=cbDef.filter(function(c){var d=c.prazo?diasAte(c.prazo):null;return d!==null&&d<=2;});
-    var cbProx=cbDef.filter(function(c){return c.prazo&&diasAte(c.prazo)>=0;}).sort(function(a,b){return diasAte(a.prazo)-diasAte(b.prazo);})[0];
-    var cbN=cbDef.length+cbSemCad;
-    var cbStatus=cbUrg.length>0?'red':cbN>0?'amb':'grn';
-    var cbLabel=cbUrg.length>0?cbUrg.length+' com prazo acabando':cbN>0?cbN+' precisa'+(cbN>1?'m':'')+' de defesa':cbTodos.length?'Nada a defender':'Nenhum chargeback';
-    var cbSub=cbN+' precisa'+(cbN!==1?'m':'')+' de defesa'+(cbProx?' · próximo prazo '+cbProx.prazo+' ('+_cbTxtPrazo(cbProx.prazo).txt+')':'');
-    h+='<div style="display:grid;grid-template-columns:1fr;gap:16px;margin-top:16px">';
-    h+=modCard('⚖️','Chargebacks Stark',R(_cbSoma(cbDef)),cbN>0?'red':'gold',cbSub,cbStatus,cbLabel,"ir('chargebacks',document.querySelector('.ni[onclick*=chargebacks]'))",[
-      ['Precisam de defesa',cbN,cbN>0?'var(--red)':'var(--t3)'],
-      ['Em análise',cbAna.length+' · '+R(_cbSoma(cbAna)),cbAna.length>0?'var(--amb)':'var(--t3)'],
-      ['Perdidos',cbPerd.length+' · '+R(_cbSoma(cbPerd)),cbPerd.length>0?'var(--red)':'var(--t3)']
-    ]);
-    h+='</div>';
-  }
-  // Card Recebimentos Stark — agenda de parcelas a receber (API da Stark)
-  if(_paginaPermitida('recebimentos')){
-    var rcApi=DB.starkConta&&DB.starkConta.origem==='api'?DB.starkConta:null;
-    var rcPd=rcApi?(rcApi.porDia||[]):[];
-    var rcProx=rcPd[0],rcX=rcProx?diasAte(rcProx.data):null;
-    var rcQuando=rcX===null?'':rcX<=0?'hoje':rcX===1?'amanhã':'em '+rcX+' dias';
-    var rc7=rcPd.reduce(function(a,d){var x=diasAte(d.data);return a+(x!==null&&x<=7?Number(d.liquido)||0:0);},0);
-    var rcStatus=!rcApi?'amb':'grn';
-    var rcLabel=!rcApi?'Sem dados da Stark':rcProx?'Próximo: '+rcProx.data+' ('+rcQuando+')':'Nada agendado';
-    var rcSub=rcApi?(rcProx?'próximo recebimento '+R(rcProx.liquido)+' em '+rcProx.data+' ('+rcQuando+') · '+R(rc7)+' nos próximos 7 dias':'nenhuma parcela agendada')+' · em conta '+R(rcApi.saldo):'conecte a API da Stark pra ver a agenda';
-    h+='<div style="display:grid;grid-template-columns:1fr;gap:16px;margin-top:16px">';
-    h+=modCard('💰','Recebimentos Stark',rcApi?R(rcApi.aReceberLiquido):'—','gold',rcSub,rcStatus,rcLabel,"ir('recebimentos',document.querySelector('.ni[onclick*=recebimentos]'))",[
-      ['⚡ Antecipado (D+3)',rcApi&&rcApi.aReceberAntecipado!==undefined?R(rcApi.aReceberAntecipado):'—','var(--grn)'],
-      ['📅 Data original',rcApi&&rcApi.aReceberOriginal!==undefined?R(rcApi.aReceberOriginal):'—','#8cc5c7'],
-      ['Parcelas',rcApi?rcApi.qtdParcelas:'—','var(--t)']
-    ]);
-    h+='</div>';
-  }
-  // Card Investimentos — linha própria (só pra quem pode ver a aba)
-  if(_paginaPermitida('investimentos')){
-    var invTodos=DB.investimentos||[];
-    var invAplic=invTodos.reduce(function(a,i){return a+(Number(i.valorAplicado)||0);},0);
-    var invAtual=invTodos.reduce(function(a,i){return a+(Number(i.valorAtual)||0);},0);
-    var invRend=invAtual-invAplic;
-    var invContas={};invTodos.forEach(function(i){if(i.conta)invContas[i.conta]=1;});
-    var invNContas=Object.keys(invContas).length;
-    var invDesat=invTodos.filter(function(i){return i.atualizadoEm&&_diasEmAberto(i.atualizadoEm)>=30;}).length;
-    var invStatus=invDesat>0?'amb':'grn';
-    var invLabel=invDesat>0?invDesat+' desatualizado'+(invDesat>1?'s':''):invTodos.length?'Tudo em dia':'Nenhum investimento lançado';
-    h+='<div style="display:grid;grid-template-columns:1fr;gap:16px;margin-top:16px">';
-    h+=modCard('📊','Investimentos',R(invAtual),'gold',invTodos.length+' aplicaç'+(invTodos.length!==1?'ões':'ão')+' em '+invNContas+' conta'+(invNContas!==1?'s':''),invStatus,invLabel,"ir('investimentos')",[
-      ['Total aplicado',R(invAplic),'var(--t)'],
-      ['Rendimento',R(invRend)+' ('+_invPctTxt(_invPct(invAplic,invRend))+')',invRend>0?'var(--grn)':invRend<0?'var(--red)':'var(--t3)'],
-      ['Desatualizados',invDesat,invDesat>0?'var(--amb)':'var(--t3)']
-    ]);
-    h+='</div>';
-  }
-
-  h+='<div style="margin-top:16px;padding:12px 16px;background:var(--w);border:1px solid var(--bdr);border-radius:8px;display:flex;align-items:center;gap:8px;font-size:11px;color:var(--t3)">💡 Clique em qualquer módulo acima para abrir e gerenciar.</div>';
   setPage(h);
 }
 
@@ -4953,7 +4920,7 @@ function _sessaoAtual(){
 // 'usuarios' e 'mensal' são sempre só do dono.
 function _ajustarSidebarFunc(){
   var func=_isFuncionario();
-  var pode=function(t){return !func||(t!=='usuarios'&&t!=='mensal'&&t!=='site'&&t!=='torre'&&t!=='reembolsos'&&t!=='cofre'&&_paginaPermitida(t));};
+  var pode=function(t){return !func||(t!=='usuarios'&&t!=='mensal'&&t!=='site'&&t!=='clientes_site'&&t!=='torre'&&t!=='reembolsos'&&t!=='cofre'&&_paginaPermitida(t));};
   document.querySelectorAll('.sb .ni').forEach(function(el){
     var m=(el.getAttribute('onclick')||'').match(/ir\('([a-z_0-9]+)'/);
     // "Dashboard" é a porta do "Início" do funcionário (ir('dash') abre o Início pra ele)
@@ -5178,8 +5145,9 @@ function pSite(){
     if(_cofreAberto())_siteDesbloquear();
     return;
   }
-  _siteRender();_siteAuto();
+  _siteRender();_siteAuto();_acsAuto();
   if(!_site.ev.length&&!_site.carregando&&!_site.erro)_siteCarregar(true);
+  if(!_acs.dados&&!_acs.carregando)_acsCarregar(true);
 }
 function _siteDesbloquear(){
   var cfg=DB.siteMon;if(!cfg||!cfg.senhaEnc)return;
@@ -5310,6 +5278,9 @@ function _siteRender(){
   var pedro=todos.filter(function(e){return _siteQuem(e)===SITE_PEDRO;});
   var pedroHoje=pedro.filter(function(e){return _siteEhHoje(e.date_local);}).length;
   var ultEntrada=pedro.find(function(e){return /logged_in/.test(String(e.message_key||''));});
+  var pAcs=_acs.dados?_acsLista().find(function(u){return u.login===SITE_PEDRO;}):null;
+  var pUlt=_acsMax(pAcs?pAcs._ult:'',pedro[0]?String(pedro[0].date_local||'').slice(0,19):'',ultEntrada?String(ultEntrada.date_local||'').slice(0,19):'');
+  var pSes=pAcs?(pAcs.sessoes||[]).length:0;
   var semana=Date.now()-7*864e5;
   var alertas=todos.filter(function(e){return _siteSensivel(e)&&new Date(String(e.date_gmt||'').replace(' ','T')+'Z').getTime()>semana;}).length;
   var novos=todos.filter(function(e){return e.id>_site.visto&&e.initiator==='wp_user'&&_siteQuem(e)!=='Felipe';}).length;
@@ -5329,7 +5300,7 @@ function _siteRender(){
   var h='<div class="zseg">'+segB('lista','📋 Movimentações')+segB('dia','📅 Por dia')+'</div>';
   h+='<div class="g4">';
   h+='<div class="card hl"><div class="lbl">Pedro hoje</div><div class="val gld">'+pedroHoje+'</div><div class="sub">ações no painel do site</div></div>';
-  h+='<div class="card"><div class="lbl">Última entrada do Pedro</div><div class="val blu" style="font-size:18px">'+(ultEntrada?_escH(_siteData(ultEntrada.date_local)):'—')+'</div><div class="sub">'+(ultEntrada?'entrou no painel':'nenhuma nos eventos carregados')+'</div></div>';
+  h+='<div class="card"><div class="lbl">Último acesso do Pedro</div><div class="val blu" style="font-size:18px">'+(pUlt?_escH(_siteData(pUlt)):'—')+'</div><div class="sub">'+(pAcs?(pSes?'logado em '+pSes+' aparelho(s)':'sem sessão aberta'):'carregando...')+'</div></div>';
   h+='<div class="card'+(alertas?' warn':'')+'"><div class="lbl">Ações sensíveis (7 dias)</div><div class="val" style="color:'+(alertas?'var(--red)':'var(--grn)')+'">'+alertas+'</div><div class="sub">plugins, usuários, config., senha errada</div></div>';
   h+='<div class="card ok"><div class="lbl">Novas desde a última olhada</div><div class="val grn">'+novos+'</div><div class="sub">'+(novos?'<a href="#" onclick="siteMarcarVisto();return false" style="color:inherit">marcar como vistas</a>':'da equipe (sem contar você)')+'</div></div>';
   h+='</div>';
@@ -5345,6 +5316,7 @@ function _siteRender(){
   h+='</div>';
 
   if(_site.erro)h+='<div class="panel" style="margin-bottom:12px;border-color:rgba(248,113,113,.4)"><div style="padding:12px 16px;font-size:12.5px;color:var(--red)">⚠️ '+_escH(_site.erro)+'</div></div>';
+  h+=_acsEquipeHtml();
 
   var maisBtn=(todos.length&&!_site.fim)?'<div style="padding:12px 16px;text-align:center"><button class="btn bsm" onclick="_siteCarregar(false)"'+(_site.carregando?' disabled':'')+'>'+(_site.carregando?'⏳ Carregando...':(_site.vista==='dia'?'⬇ Carregar dias anteriores':'⬇ Carregar mais antigos'))+'</button></div>':'';
   if(_site.vista==='dia'){
@@ -5361,6 +5333,191 @@ function _siteRender(){
   var pg=document.querySelector('.pg'),y=pg?pg.scrollTop:0;
   setPage(h);
   if(pg)pg.scrollTop=y;
+}
+
+// ── CLIENTES NO SITE + EQUIPE (acessos) ───────────────────────────────────
+// Lê /wp-json/zyntra/v1/acessos (snippet 56 do site, só administrador) com a
+// mesma senha de aplicativo da Atividade do Site. O site guarda, só de quem
+// está LOGADO: último login, última atividade, IP, sessões abertas e as
+// últimas 40 ações (páginas, carrinho, pedido). Antes de 28/11/2026 só existe
+// o histórico do Simple History (entradas e cadastros).
+var _acs={dados:null,carregando:false,erro:'',dias:7,busca:'',filtro:'todos',aberto:'',quando:0,shEv:null,timer:null};
+async function _acsBuscar(dias){
+  var r=await fetch(SITE_URL+'/wp-json/zyntra/v1/acessos?dias='+dias,{headers:{'Authorization':_site.auth},cache:'no-store'});
+  if(r.status===401||r.status===403)throw new Error('O site recusou a senha de aplicativo. Reconecte em Atividade do Site → ⚙️ Conexão.');
+  if(r.status===404)throw new Error('O registro de acessos não está ligado no site (Snippets → "Zyntra - acessos de clientes e equipe").');
+  if(!r.ok)throw new Error('O site respondeu com erro '+r.status+'.');
+  return r.json();
+}
+function _acsRefresh(){if(_curPage==='clientes_site')_clientesRender();else if(_curPage==='site')_siteRender();}
+async function _acsCarregar(quieto){
+  if(_acs.carregando||!_site.auth)return;
+  _acs.carregando=true;if(!quieto){_acs.erro='';_acsRefresh();}
+  try{
+    _acs.dados=await _acsBuscar(Math.max(_acs.dias,30));_acs.quando=Date.now();_acs.erro='';
+    if(!_acs.shEv){var ev=[];for(var p=1;p<=6;p++){var l=await _siteBuscar(p);ev=ev.concat(l);if(l.length<100)break;}_acs.shEv=ev;}
+  }catch(e){_acs.erro=(e&&e.message)||'Não foi possível falar com o site.';if(/Failed to fetch|NetworkError/i.test(_acs.erro))_acs.erro='Sem conexão com o site agora. Tente de novo em instantes.';}
+  _acs.carregando=false;_acsRefresh();
+}
+function _acsAuto(){
+  clearInterval(_acs.timer);
+  _acs.timer=setInterval(function(){
+    if((_curPage!=='clientes_site'&&_curPage!=='site')||!_site.auth||document.hidden){if(_curPage!=='clientes_site'&&_curPage!=='site')clearInterval(_acs.timer);return;}
+    _acsCarregar(true);
+  },60000);
+}
+function _acsEquipe(u){return (u.papel||[]).some(function(p){return p!=='customer'&&p!=='subscriber';});}
+function _acsMax(){var m='';for(var i=0;i<arguments.length;i++){var v=String(arguments[i]||'');if(v>m)m=v;}return m;}
+function _acsUltimo(u){var s=(u.sessoes||[]).map(function(x){return x.login;});return _acsMax.apply(null,[u.ultima_atividade,u.ultimo_login].concat(s,u._shUlt||''));}
+function _acsAparelho(ua){
+  ua=String(ua||'');
+  var s=/iPhone/.test(ua)?'iPhone':/iPad/.test(ua)?'iPad':/Android/.test(ua)?'Android':/Windows/.test(ua)?'Windows':/Macintosh|Mac OS X/.test(ua)?'Mac':/Linux/.test(ua)?'Linux':'aparelho ?';
+  var b=/Edg\//.test(ua)?'Edge':/OPR\//.test(ua)?'Opera':/CriOS|Chrome\//.test(ua)?'Chrome':/FxiOS|Firefox/.test(ua)?'Firefox':/Safari/.test(ua)?'Safari':'';
+  return s+(b?' · '+b:'');
+}
+function _acsMin(s){var m=String(s||'').match(/^(\d{4})-(\d\d)-(\d\d)[ T](\d\d):(\d\d)/);if(!m)return Infinity;return (Date.now()-new Date(+m[1],m[2]-1,+m[3],+m[4],+m[5]).getTime())/6e4;}
+function _acsDesde(dias){var d=new Date(Date.now()-dias*864e5),p=function(n){return (n<10?'0':'')+n;};return d.getFullYear()+'-'+p(d.getMonth()+1)+'-'+p(d.getDate())+' '+p(d.getHours())+':'+p(d.getMinutes());}
+function _acsShQuem(e){var d=e.initiator_data||{};return String(d.user_login||'');}
+// Junta os dados novos do site com o histórico antigo (Simple History).
+function _acsLista(){
+  var us=((_acs.dados&&_acs.dados.usuarios)||[]).map(function(u){var c={};for(var k in u)c[k]=u[k];c._shLog=[];c._shUlt='';return c;});
+  var porLogin={};us.forEach(function(u){porLogin[u.login]=u;});
+  (_acs.shEv||[]).forEach(function(e){
+    var k=String(e.message_key||''),quando=String(e.date_local||'').slice(0,19);
+    if(e.initiator==='wp_user'){var u0=porLogin[_acsShQuem(e)];if(u0&&quando>(u0._shAcaoEm||'')){u0._shAcaoEm=quando;u0._shAcao=String(e.message||'');if(quando>u0._shUlt)u0._shUlt=quando;}}
+    if(k==='user_logged_in'&&e.initiator==='wp_user'){
+      var lg=_acsShQuem(e);if(!lg)return;
+      var u=porLogin[lg];
+      if(!u){var d=e.initiator_data||{};u=porLogin[lg]={id:'sh-'+lg,login:lg,nome:d.user_display_name||lg,email:d.user_email||'',papel:['customer'],cadastro:'',ultimo_login:'',ultima_atividade:'',ip:'',sessoes:[],pedidos:null,trilha:[],_shLog:[],_shUlt:'',_soHist:true};us.push(u);}
+      u._shLog.push(quando);if(quando>u._shUlt)u._shUlt=quando;
+    }else if(k==='user_created'){
+      var c=e.context||{},cl=String(c.created_user_login||'');if(!cl)return;
+      var u2=porLogin[cl];
+      if(!u2){u2=porLogin[cl]={id:'sh-'+cl,login:cl,nome:String(c.created_user_first_name||'')+' '+String(c.created_user_last_name||''),email:String(c.created_user_email||''),papel:['customer'],cadastro:quando,ultimo_login:'',ultima_atividade:'',ip:'',sessoes:[],pedidos:null,trilha:[],_shLog:[],_shUlt:quando,_soHist:true};us.push(u2);}
+      if(!u2.cadastro)u2.cadastro=quando;
+      if(quando>u2._shUlt)u2._shUlt=quando;
+    }
+  });
+  us.forEach(function(u){u.nome=String(u.nome||'').trim()||u.login;u._ult=_acsUltimo(u);});
+  return us;
+}
+function _acsUltimaAcao(u){
+  if(u.trilha&&u.trilha.length&&!(u._shAcaoEm>u.trilha[0].quando))return u.trilha[0].oque;
+  if(u._shAcao)return u._shAcao+' (histórico do site)';
+  if(u._shLog&&u._shLog.length)return 'Entrou no site';
+  if(u.cadastro)return 'Criou a conta';
+  return '';
+}
+function _acsDetalhe(u){
+  var h='<div style="padding:10px 16px 14px;background:var(--w2);border-top:1px solid var(--bdr);font-size:12px;line-height:1.55">';
+  h+='<div style="display:flex;flex-wrap:wrap;gap:6px 18px;color:var(--t3);margin-bottom:8px">'+
+     (u.email?'<span>✉️ '+_escH(u.email)+'</span>':'')+
+     (u.cadastro?'<span>🆕 Conta criada '+_escH(_siteData(u.cadastro))+'</span>':'')+
+     (u.ip?'<span>🌍 IP '+_escH(u.ip)+'</span>':'')+
+     (u.pedidos&&u.pedidos.qtd?'<span>🛒 '+u.pedidos.qtd+' pedido(s) · '+R(u.pedidos.total)+(u.pedidos.ultimo?' · último '+_escH(_siteData(u.pedidos.ultimo)):'')+'</span>':'')+
+     (/^\d+$/.test(String(u.id))?'<a href="'+SITE_URL+'/wp-admin/user-edit.php?user_id='+u.id+'" target="_blank" rel="noopener" style="color:var(--t3)">abrir no site ↗</a>':'')+
+     '</div>';
+  if(u.sessoes&&u.sessoes.length){
+    h+='<div style="font-weight:700;color:var(--t2);margin:4px 0">🔐 Logado agora em '+u.sessoes.length+' aparelho(s)</div>';
+    u.sessoes.slice().sort(function(a,b){return a.login<b.login?1:-1;}).forEach(function(s){
+      h+='<div style="color:var(--t3)">• entrou '+_escH(_siteData(s.login))+' — '+_escH(_acsAparelho(s.aparelho))+(s.ip?' · IP '+_escH(s.ip):'')+' · a sessão vale até '+_escH(_siteData(s.expira))+'</div>';
+    });
+  }
+  if(u.trilha&&u.trilha.length){
+    h+='<div style="font-weight:700;color:var(--t2);margin:10px 0 4px">🧭 O que fez (mais recente primeiro)</div>';
+    u.trilha.forEach(function(t){
+      var ic=({login:'🔑',logout:'🚪',pagina:'👀',painel:'🛠️',carrinho:'🛒',pedido:'✅'})[t.tipo]||'•';
+      h+='<div style="display:flex;gap:10px"><span style="color:var(--t3);min-width:92px;flex:0 0 auto">'+_escH(_siteData(t.quando))+'</span><span>'+ic+' '+_escH(t.oque)+'</span></div>';
+    });
+  }else{
+    h+='<div style="color:var(--t3);margin-top:6px">Ainda sem passos registrados. O site começou a anotar as páginas em 28/11/2026, e só de quem está logado.</div>';
+  }
+  if(u._shLog&&u._shLog.length){
+    h+='<div style="font-weight:700;color:var(--t2);margin:10px 0 4px">📜 Entradas no histórico antigo do site</div><div style="color:var(--t3)">'+u._shLog.slice(0,12).map(function(d){return _escH(_siteData(d));}).join(' · ')+(u._shLog.length>12?' · e mais '+(u._shLog.length-12):'')+'</div>';
+  }
+  return h+'</div>';
+}
+function acsAbrir(login){login=decodeURIComponent(login);_acs.aberto=_acs.aberto===login?'':login;_acsRefresh();}
+function acsFiltro(campo,v){_acs[campo]=v;if(campo==='dias'&&_acs.dados&&+v>(_acs.dados.dias||30)){_acs.dados=null;_acsCarregar();}_clientesRender();}
+function _acsLinhas(lista,equipe){
+  if(!lista.length)return '<div class="empty" style="padding:36px 24px">'+(_acs.carregando&&!_acs.dados?'Carregando...':'Ninguém com esses filtros.')+'</div>';
+  return lista.map(function(u){
+    var agora=_acsMin(u.ultima_atividade)<15,ab=_acs.aberto===u.login,acao=_acsUltimaAcao(u);
+    var ped=u.pedidos&&u.pedidos.qtd?'<span class="pill pok">'+u.pedidos.qtd+' pedido(s)</span>':'';
+    return '<div style="border-bottom:1px solid var(--bdr)">'+
+      '<div style="display:flex;gap:12px;align-items:center;padding:10px 16px;cursor:pointer" onclick="acsAbrir(\''+encodeURIComponent(u.login).replace(/'/g,'%27')+'\')">'+
+        '<div style="font-size:18px;width:24px;text-align:center">'+(equipe?'🛠️':agora?'🟢':'👤')+'</div>'+
+        '<div style="flex:1;min-width:0">'+
+          '<div style="font-size:13px;font-weight:600;color:'+(u.login===SITE_PEDRO?'#fbbf24':'var(--t)')+'">'+_escH(u.nome)+' <span style="font-weight:400;color:var(--t3);font-size:11px">'+_escH(u.login)+'</span> '+(agora?'<span class="pill pok">no site agora</span> ':'')+ped+(u._soHist?' <span class="pill pn">histórico</span>':'')+'</div>'+
+          '<div style="font-size:11.5px;color:var(--t3);margin-top:2px;word-break:break-word">'+(acao?_escH(acao):'—')+'</div>'+
+        '</div>'+
+        '<div style="text-align:right;font-size:11.5px;color:var(--t2);flex:0 0 auto">'+(u._ult?_escH(_siteData(u._ult)):'—')+'<div style="color:var(--t3);font-size:10.5px">'+(ab?'▲ fechar':'▼ ver passos')+'</div></div>'+
+      '</div>'+(ab?_acsDetalhe(u):'')+'</div>';
+  }).join('');
+}
+function pClientesSite(){
+  if(_isFuncionario()){_bloqueadoFunc();return;}
+  var cfg=DB.siteMon;
+  if(!cfg||!cfg.senhaEnc){setPage('<div class="panel"><div class="empty" style="padding:44px 28px"><div style="font-size:32px;margin-bottom:10px">🛍️</div><div style="font-size:14px;font-weight:600;color:var(--t2);margin-bottom:6px">Conecte o Gestão ao site primeiro</div><div style="font-size:12px;color:var(--t3);margin-bottom:16px">Esta aba usa a mesma conexão da Atividade do Site.</div><button class="btn btnp" onclick="ir(\'site\',document.getElementById(\'ni-site\'))">🔗 Conectar ao site</button></div></div>');return;}
+  if(!_site.auth){
+    setPage('<div class="panel"><div class="empty" style="padding:48px 30px"><div style="font-size:34px;margin-bottom:10px">🔒</div><div style="font-size:14px;font-weight:600;color:var(--t2);margin-bottom:6px">Clientes no site — protegido</div><div style="font-size:12px;color:var(--t3);margin-bottom:16px">Digite o PIN do cofre para ver quem entrou no site e o que fez.</div><button class="btn btnp" onclick="_acsDesbloquear()">🔓 Abrir com PIN</button></div></div>');
+    if(_cofreAberto())_acsDesbloquear();
+    return;
+  }
+  _clientesRender();_acsAuto();
+  if(!_acs.dados&&!_acs.carregando&&!_acs.erro)_acsCarregar();
+}
+function _acsDesbloquear(){
+  var cfg=DB.siteMon;if(!cfg||!cfg.senhaEnc)return;
+  _cofreVer('Atividade do site',cfg.senhaEnc,function(s){fecharM();_site.auth=_siteAuth(cfg.user,s);_site.ev=[];pClientesSite();});
+}
+function _clientesRender(){
+  if(_curPage!=='clientes_site')return;
+  var todos=_acsLista().filter(function(u){return !_acsEquipe(u);});
+  var desde=_acsDesde(_acs.dias),hojeIni=_acsDesde(0).slice(0,10);
+  var periodo=todos.filter(function(u){return u._ult&&u._ult>=desde;});
+  var agora=todos.filter(function(u){return _acsMin(u.ultima_atividade)<15;}).length;
+  var hoje=todos.filter(function(u){return String(u._ult).slice(0,10)===hojeIni;}).length;
+  var novos=todos.filter(function(u){return u.cadastro&&u.cadastro>=desde;}).length;
+  var compr=todos.filter(function(u){return u.pedidos&&u.pedidos.ultimo&&u.pedidos.ultimo>=desde;}).length;
+  var lista=periodo.filter(function(u){
+    if(_acs.filtro==='agora'&&!(_acsMin(u.ultima_atividade)<15))return false;
+    if(_acs.filtro==='novos'&&!(u.cadastro&&u.cadastro>=desde))return false;
+    if(_acs.filtro==='compraram'&&!(u.pedidos&&u.pedidos.ultimo&&u.pedidos.ultimo>=desde))return false;
+    if(_acs.filtro==='carrinho'&&!(u.trilha||[]).some(function(t){return t.tipo==='carrinho'&&t.quando>=desde;}))return false;
+    if(_acs.busca){var b=_acs.busca.toLowerCase();if((u.nome+' '+u.login+' '+(u.email||'')).toLowerCase().indexOf(b)<0)return false;}
+    return true;
+  }).sort(function(a,b){return a._ult<b._ult?1:-1;});
+  var nD=_acs.dias===1?'hoje':_acs.dias+' dias';
+  var h='<div class="g4">';
+  h+='<div class="card ok"><div class="lbl">No site agora</div><div class="val grn">'+agora+'</div><div class="sub">logados nos últimos 15 min</div></div>';
+  h+='<div class="card hl"><div class="lbl">Entraram hoje</div><div class="val gld">'+hoje+'</div><div class="sub">clientes logados</div></div>';
+  h+='<div class="card"><div class="lbl">Entraram em '+nD+'</div><div class="val blu">'+periodo.length+'</div><div class="sub">'+novos+' conta(s) nova(s)</div></div>';
+  h+='<div class="card"><div class="lbl">Compraram em '+nD+'</div><div class="val grn">'+compr+'</div><div class="sub">entre quem entrou</div></div>';
+  h+='</div>';
+  var opD=[[1,'Hoje'],[7,'7 dias'],[30,'30 dias']];
+  var opF=[['todos','Todos'],['agora','No site agora'],['novos','Contas novas'],['compraram','Compraram'],['carrinho','Puseram no carrinho']];
+  h+='<div class="brow">';
+  h+='<select class="sel" onchange="acsFiltro(\'dias\',+this.value)">'+opD.map(function(o){return '<option value="'+o[0]+'"'+(_acs.dias===o[0]?' selected':'')+'>'+o[1]+'</option>';}).join('')+'</select>';
+  h+='<select class="sel" onchange="acsFiltro(\'filtro\',this.value)">'+opF.map(function(o){return '<option value="'+o[0]+'"'+(_acs.filtro===o[0]?' selected':'')+'>'+o[1]+'</option>';}).join('')+'</select>';
+  h+='<input class="inp" id="acs-busca" style="width:220px" placeholder="Buscar cliente (nome, login, e-mail)" value="'+_escH(_acs.busca)+'" oninput="_acs.busca=this.value;clearTimeout(_acs._tb);_acs._tb=setTimeout(function(){_clientesRender();var i=document.getElementById(\'acs-busca\');if(i){i.focus();i.setSelectionRange(i.value.length,i.value.length);}},250)">';
+  h+='<button class="btn bsm" onclick="_acs.shEv=null;_acsCarregar()"'+(_acs.carregando?' disabled':'')+'>'+(_acs.carregando?'⏳ Atualizando...':'🔄 Atualizar')+'</button>';
+  h+='<span style="margin-left:auto;font-size:11px;color:var(--t3)">'+(_acs.quando?'atualizado '+new Date(_acs.quando).toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'})+' · sozinho a cada minuto':'')+'</span>';
+  h+='</div>';
+  if(_acs.erro)h+='<div class="panel" style="margin-bottom:12px;border-color:rgba(248,113,113,.4)"><div style="padding:12px 16px;font-size:12.5px;color:var(--red)">⚠️ '+_escH(_acs.erro)+'</div></div>';
+  h+='<div class="panel"><div class="ph"><div class="pt">Clientes que entraram ('+lista.length+')</div><div style="font-size:11px;color:var(--t3)">clique no nome para ver os passos</div></div>'+_acsLinhas(lista,false)+'</div>';
+  h+='<div style="margin-top:10px;font-size:11px;color:var(--t3);line-height:1.6">Só aparece quem estava <b>logado</b> na conta da loja; visitante sem login não é identificado. Os passos (páginas, carrinho e pedidos) começaram a ser anotados em 28/11/2026. Antes disso, só as entradas e as contas novas do histórico do site, marcadas como “histórico”.</div>';
+  var pg=document.querySelector('.pg'),y=pg?pg.scrollTop:0;
+  setPage(h);
+  if(pg)pg.scrollTop=y;
+}
+// Painel da equipe (quem tem acesso ao painel) — vai na Atividade do Site.
+function _acsEquipeHtml(){
+  if(!_site.auth)return '';
+  if(!_acs.dados)return '<div class="panel" style="margin-bottom:12px"><div style="padding:12px 16px;font-size:12px;color:var(--t3)">'+(_acs.erro?'⚠️ '+_escH(_acs.erro):'⏳ Carregando os acessos da equipe...')+'</div></div>';
+  var eq=_acsLista().filter(_acsEquipe).sort(function(a,b){return a.login===SITE_PEDRO?-1:b.login===SITE_PEDRO?1:(a._ult<b._ult?1:-1);});
+  if(!eq.length)return '';
+  return '<div class="panel" style="margin-bottom:12px"><div class="ph"><div class="pt">🛠️ Equipe com acesso ao painel ('+eq.length+')</div><div style="font-size:11px;color:var(--t3)">último acesso, aparelhos logados e passos — clique no nome</div></div>'+_acsLinhas(eq,true)+'</div>';
 }
 
 // ── TORRE DE COMANDO — termômetro do site, domínio, e-mail, loja e acessos ──

@@ -194,3 +194,13 @@
   .mob-nav-btn.on   { color:var(--ouro) !important; }
 
 }
+
+/* Dashboard: painel de bordo com 2 blocos por linha no celular */
+@media (max-width: 600px){
+  .dgrid{grid-template-columns:1fr 1fr !important;gap:8px !important}
+  .dtile{padding:10px 11px !important;border-radius:10px !important}
+  .dtile .dv{font-size:15px !important}
+  .dtile .ds{font-size:10px !important;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+  .dtile .dd{display:none !important}
+  .dtile .dst{display:none !important}
+}
