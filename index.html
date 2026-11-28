@@ -1356,7 +1356,10 @@ function pDash(){
 
   // ── PAINEL DE BORDO: um bloco por aba do menu (clique abre a aba) ──
   var func=_isFuncionario();
-  var podeVer=function(t){if(func&&(t==='usuarios'||t==='mensal'||t==='site'||t==='clientes_site'||t==='passos_pedro'||t==='torre'||t==='reembolsos'||t==='cofre'))return false;return _paginaPermitida(t);};
+  var podeVer=function(t){if(func&&(t==='usuarios'||t==='mensal'||t==='site'||t==='clientes_site'||t==='passos_pedro'||t==='torre'||t==='reembolsos'||t==='cofre'))return false;
+    // Mesma regra de antes: a área "Dashboard" já mostra estes 7 cartões; os outros pedem a própria área.
+    if(['est_produtos','pag','rtu_lanc','compras','pendencias','marketplaces','gateways'].indexOf(t)>=0)return true;
+    return _paginaPermitida(t);};
   var cor=function(st){return st==='red'?'var(--red)':st==='amb'?'var(--amb)':st==='blu'?'#8cc5c7':st==='off'?'var(--t3)':'var(--grn)';};
   var tile=function(t,ico,tit,val,sub,st,stTxt,onclick,det){
     if(!podeVer(t))return '';
