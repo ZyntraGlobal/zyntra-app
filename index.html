@@ -499,6 +499,10 @@ input:focus,select:focus,textarea:focus{border-color:#a970ff!important;box-shado
 .modc:hover{box-shadow:0 18px 54px -14px rgba(139,92,246,.75),inset 0 1px 0 rgba(255,255,255,.08)!important}
 .dtile{background:linear-gradient(rgba(21,10,28,.78),rgba(21,10,28,.78))!important;box-shadow:0 10px 30px -18px rgba(139,92,246,.6)!important}
 .dtile:hover{border-color:rgba(169,112,255,.5)!important}
+/* Dashboard: grupos na ordem do menu, lado a lado quando couber */
+.dgrupos{display:flex;flex-wrap:wrap;column-gap:18px}
+.dgrupo{display:flex;flex-direction:column;min-width:0;max-width:100%;flex:var(--n) 1 calc(var(--n)*222px + (var(--n) - 1)*10px)}
+.dgrupo .dgrid{flex:1;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,205px),1fr));gap:10px}
 /* Login limpo: fundo noite violeta, sem sol, sem palmeiras e sem grade */
 #login-bg{background:radial-gradient(ellipse 70% 55% at 50% 110%,rgba(139,92,246,.35),transparent 70%),radial-gradient(ellipse 45% 35% at 85% 0%,rgba(255,46,147,.14),transparent 70%),linear-gradient(180deg,#07030b 0%,#110718 55%,#1a0a26 100%)!important}
 #login-bg::before,#login-bg::after{display:none!important}
@@ -1343,8 +1347,8 @@ function pDash(){
     if(!podeVer(t))return '';
     var c=cor(st);
     return '<div class="dtile" onclick="'+onclick+'" style="background:var(--w);border:1px solid var(--bdr);border-left:3px solid '+c+';border-radius:12px;padding:12px 14px;cursor:pointer;transition:transform .15s;min-width:0" onmouseover="this.style.transform=\'translateY(-2px)\'" onmouseout="this.style.transform=\'none\'">'+
-      '<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px">'+
-        '<div style="display:flex;align-items:center;gap:7px;min-width:0"><span style="font-size:16px">'+ico+'</span><span style="font-size:10.5px;font-weight:700;color:var(--t2);text-transform:uppercase;letter-spacing:.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">'+tit+'</span></div>'+
+      '<div class="dh" style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:4px 8px;margin-bottom:8px">'+
+        '<div style="display:flex;align-items:center;gap:7px;min-width:0;max-width:100%"><span style="font-size:16px">'+ico+'</span><span class="dt" style="font-size:10.5px;font-weight:700;color:var(--t2);text-transform:uppercase;letter-spacing:.5px;line-height:1.3">'+tit+'</span></div>'+
         '<span style="display:flex;align-items:center;gap:5px;font-size:9.5px;font-weight:600;color:'+c+';white-space:nowrap"><span style="width:6px;height:6px;border-radius:50%;background:'+c+'"></span><span class="dst">'+stTxt+'</span></span>'+
       '</div>'+
       '<div class="dv" style="font-size:19px;font-weight:800;color:var(--t);letter-spacing:-.3px;line-height:1.2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">'+val+'</div>'+
@@ -1352,7 +1356,11 @@ function pDash(){
       (det&&det.length?'<div class="dd" style="display:flex;flex-wrap:wrap;gap:4px 12px;margin-top:8px;padding-top:8px;border-top:1px solid var(--bdr);font-size:10.5px;color:var(--t3)">'+det.map(function(d){return '<span>'+d[0]+' <b style="color:'+(d[2]||'var(--t2)')+'">'+d[1]+'</b></span>';}).join('')+'</div>':'')+
     '</div>';
   };
-  var secao=function(titulo,tiles){tiles=tiles.join('');return tiles?'<div class="sec" style="margin:18px 0 8px">'+titulo+'</div><div class="dgrid" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:10px">'+tiles+'</div>':'';};
+  var secao=function(titulo,tiles){
+    tiles=tiles.filter(Boolean); // só os cartões que a pessoa pode ver
+    var n=tiles.length;
+    return n?'<div class="dgrupo dg'+n+'" style="--n:'+n+'"><div class="sec" style="margin:18px 0 8px">'+titulo+'</div><div class="dgrid">'+tiles.join('')+'</div></div>':'';
+  };
   var nav=function(t,extra){return (extra||'')+"ir('"+t+"',document.querySelector('.ni[onclick*=&quot;ir(\\'"+t+"\\'&quot;]'))";};
 
   // dados extras
@@ -1387,39 +1395,54 @@ function pDash(){
 
   var h='<div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:6px;margin-bottom:2px"><span style="font-size:11px;color:var(--t3)">'+new Date().toLocaleDateString('pt-BR',{weekday:'long',day:'2-digit',month:'long',year:'numeric'})+'</span><span style="font-size:11px;color:var(--t3)">Clique em qualquer bloco para abrir a aba</span></div>';
 
-  h+=secao('📊 Visão geral e avisos',[
-    tile('mensal','📅','Resumo '+nm,R(rm.blVendido),rm.blPedidos+' pedido(s) Bling · lucro '+R(rm.blLucro),rm.blLucro>=0?'grn':'red',rm.blLucro>=0?'no azul':'no vermelho',nav('mensal'),[['Pago',R(rm.pgPago),'var(--grn)'],['Atrasado',R(rm.pgAtrasado),rm.pgAtrasado>0?'var(--red)':'']]),
-    tile('pendencias','📌','Pendências',pendAbertas.length+' em aberto',R(pendValorEnvolvido)+' envolvidos',pendStatus,pendLabel,nav('pendencias'),[['Vencidas',pendVencidas.length,pendVencidas.length?'var(--red)':''],['Urgentes',pendUrgentes.length,pendUrgentes.length?'var(--red)':'']]),
-    tile('pag','💳','Pagamentos '+nm,R(totalPag),pagMes.length+' conta(s) no mês',pagStatus,pagLabel,"ir('pag',"+mes+")",[['Pago',R(pago),'var(--grn)'],['Pendentes',pendente,pendente?'var(--amb)':''],['Atrasados',atrasado,atrasado?'var(--red)':'']])
+  // Mesma ordem, nomes e ícones do menu da esquerda (mudou lá, mude aqui também)
+  h+='<div class="dgrupos">';
+  h+=secao('Visão Geral',[
+    tile('mensal','📅','Resumo Mensal',R(rm.blVendido),nm+' · '+rm.blPedidos+' pedido(s) Bling · lucro '+R(rm.blLucro),rm.blLucro>=0?'grn':'red',rm.blLucro>=0?'no azul':'no vermelho',nav('mensal'),[['Pago',R(rm.pgPago),'var(--grn)'],['Atrasado',R(rm.pgAtrasado),rm.pgAtrasado>0?'var(--red)':'']])
   ]);
-  h+=secao('📦 Estoque',[
+  h+=secao('Estoque',[
     tile('est_produtos','📦','Produtos',R(totalVal),totalQty+' un · '+totalDisp+' disponíveis · '+totalProd+' SKUs',estStatus,estLabel,nav('est_produtos'),[['Sem estoque',semEst,semEst?'var(--red)':'']]),
-    tile('est_fin','💹','Financeiro estoque',R(totalVenda),'valor de venda do que está parado',totalVenda>=totalCusto?'grn':'amb','margem '+R(totalVenda-totalCusto),nav('est_fin'),[['Custo',R(totalCusto)]]),
-    tile('est_mov','🔁','Movimentações',rm.mvEntradas+' ↑ / '+rm.mvSaidas+' ↓','unidades que entraram / saíram em '+nm,'blu',(DB.mov||[]).length+' no total',nav('est_mov')),
-    tile('est_alertas','🚨','Alertas stock',(semEst+baixo)+' produto(s)',semEst+' sem estoque · '+baixo+' abaixo do mínimo',semEst?'red':baixo?'amb':'grn',semEst||baixo?'repor':'tudo ok',nav('est_alertas'))
+    tile('est_fin','💰','Financeiro Est.',R(totalVenda),'valor de venda do que está parado',totalVenda>=totalCusto?'grn':'amb','margem '+R(totalVenda-totalCusto),nav('est_fin'),[['Custo',R(totalCusto)]]),
+    tile('est_mov','🔄','Movimentações',rm.mvEntradas+' ↑ / '+rm.mvSaidas+' ↓','unidades que entraram / saíram em '+nm,'blu',(DB.mov||[]).length+' no total',nav('est_mov')),
+    tile('est_alertas','⚠️','Alertas Stock',(semEst+baixo)+' produto(s)',semEst+' sem estoque · '+baixo+' abaixo do mínimo',semEst?'red':baixo?'amb':'grn',semEst||baixo?'repor':'tudo ok',nav('est_alertas'))
   ]);
-  h+=secao('🤝 Compras, fornecedores e RTU',[
-    tile('fornecedores','🤝','Fornecedores',forn.length+' cadastrado(s)',fornAprov+' aprovado(s) · '+fornAnal+' em análise',fornAnal?'amb':'grn',fornAnal?'aguardando':'ok',nav('fornecedores')),
-    tile('compras','🔗','Pedidos Bling',R(blingValorTotal),blingNPedidos+' pedido(s) em aberto · '+blingAComprar.length+' item(ns)',comprasStatus,comprasLabel,nav('compras',"_comprasSecao='bling';"),[['Investir',R(blingInvestir)],['Sem custo',blingSemCusto,blingSemCusto?'var(--amb)':'']]),
-    tile('rtu_lanc','🏦','RTU — lançamentos',R(totalRtu),DB.rtu.filter(function(r){return r.valor;}).length+' lançamento(s) em 2026',rtuStatus,rtuLabel,nav('rtu_lanc'),[['Saldo',R(saldoRtu)]]),
-    tile('rtu_resumo','📈','RTU — resumo anual',pctRtu.toFixed(1)+'% do limite','limite '+R(RTU_CONFIG.limiteAnual),rtuStatus,rtuStatus==='grn'?'folga':'atenção',nav('rtu_resumo'))
+  h+=secao('Avisos',[
+    tile('pendencias','📌','Pendências',pendAbertas.length+' em aberto',R(pendValorEnvolvido)+' envolvidos',pendStatus,pendLabel,nav('pendencias'),[['Vencidas',pendVencidas.length,pendVencidas.length?'var(--red)':''],['Urgentes',pendUrgentes.length,pendUrgentes.length?'var(--red)':'']])
   ]);
-  h+=secao('💰 Dinheiro: marketplaces, gateways e investimentos',[
-    tile('marketplaces','🏪','Marketplaces',R(mktTotal),mktComSaldo+' plataforma(s) com saldo',mktStatus,mktLabel,nav('marketplaces'),[['Saques aguardando',R(mktTotalSaque)]]),
-    tile('gateways','💳','Saldo & retenções',R(gwDisp+gwRetTotal),'disponível '+R(gwDisp)+' · retido '+R(gwRetTotal),gwStatus,gwLabel,nav('gateways')),
+  h+=secao('Pagamentos Empresa',[
+    tile('pag','📋',nm,R(totalPag),pagMes.length+' conta(s) no mês',pagStatus,pagLabel,"ir('pag',"+mes+")",[['Pago',R(pago),'var(--grn)'],['Pendentes',pendente,pendente?'var(--amb)':''],['Atrasados',atrasado,atrasado?'var(--red)':'']])
+  ]);
+  h+=secao('Controle RTU',[
+    tile('rtu_lanc','🏦','Lançamentos',R(totalRtu),DB.rtu.filter(function(r){return r.valor;}).length+' lançamento(s) em 2026',rtuStatus,rtuLabel,nav('rtu_lanc'),[['Saldo',R(saldoRtu)]]),
+    tile('rtu_resumo','📈','Resumo Anual',pctRtu.toFixed(1)+'% do limite','limite '+R(RTU_CONFIG.limiteAnual),rtuStatus,rtuStatus==='grn'?'folga':'atenção',nav('rtu_resumo'))
+  ]);
+  h+=secao('Fornecedores',[
+    tile('fornecedores','🏭','Fornecedores',forn.length+' cadastrado(s)',fornAprov+' aprovado(s) · '+fornAnal+' em análise',fornAnal?'amb':'grn',fornAnal?'aguardando':'ok',nav('fornecedores'))
+  ]);
+  h+=secao('Compras',[
+    tile('compras','🛒','Lista de Compras',R(blingValorTotal),blingNPedidos+' pedido(s) do Bling em aberto · '+blingAComprar.length+' item(ns)',comprasStatus,comprasLabel,nav('compras',"_comprasSecao='bling';"),[['Investir',R(blingInvestir)],['Sem custo',blingSemCusto,blingSemCusto?'var(--amb)':'']])
+  ]);
+  h+=secao('Marketplaces',[
+    tile('marketplaces','🏪','Saldo & A Receber',R(mktTotal),mktComSaldo+' plataforma(s) com saldo',mktStatus,mktLabel,nav('marketplaces'),[['Saques aguardando',R(mktTotalSaque)]])
+  ]);
+  h+=secao('Gateways',[
+    tile('gateways','💳','Saldo & Retenções',R(gwDisp+gwRetTotal),'disponível '+R(gwDisp)+' · retido '+R(gwRetTotal),gwStatus,gwLabel,nav('gateways')),
     tile('chargebacks','⚖️','Chargebacks',cbN+' para defender',R(cbDefSoma)+' em disputa',cbUrgN?'red':cbN?'amb':'grn',cbUrgN?cbUrgN+' prazo acabando':cbN?'defender':'nada a defender',nav('chargebacks')),
     tile('recebimentos','💰','Recebimentos Stark',rcApi?R(rcApi.aReceberLiquido):'—',rcApi?(rcProx?'próximo '+R(rcProx.liquido)+' em '+rcProx.data:'nada agendado'):'conecte a API da Stark',rcApi?'grn':'amb',rcApi?'em conta '+R(rcApi.saldo):'sem dados',nav('recebimentos')),
-    tile('reembolsos','💸','Reembolsos',rbPend===null?'—':rbPend+' pedido(s)',rbPend===null?'abra para conferir no site':'aguardando a sua resposta',rbPend===null?'off':rbPend?'amb':'grn',rbPend===null?'abrir':rbPend?'responder':'em dia',nav('reembolsos')),
+    tile('reembolsos','💸','Reembolsos',rbPend===null?'—':rbPend+' pedido(s)',rbPend===null?'abra para conferir no site':'aguardando a sua resposta',rbPend===null?'off':rbPend?'amb':'grn',rbPend===null?'abrir':rbPend?'responder':'em dia',nav('reembolsos'))
+  ]);
+  h+=secao('Investimentos',[
     tile('investimentos','📊','Investimentos',R(invAtual),invTodos.length+' aplicação(ões)',invDesat?'amb':'grn',invDesat?invDesat+' desatualizado(s)':'em dia',nav('investimentos'),[['Aplicado',R(invAplic)],['Rendimento',R(invAtual-invAplic),invAtual-invAplic>=0?'var(--grn)':'var(--red)']])
   ]);
-  h+=secao('🛠️ Sistema e site',[
-    tile('usuarios','👥','Usuários do Gestão',usu.length+' login(s)',usuAtivos+' ativo(s)','blu','funcionários',nav('usuarios')),
-    tile('torre','🗼','Torre de comando',tRes.length?(tBad?tBad+' problema(s)':tWarn?tWarn+' aviso(s)':'Tudo normal'):'—',tRes.length?tRes.length+' itens conferidos':'abra para conferir site, domínio e e-mail',!tRes.length?'off':tBad?'red':tWarn?'amb':'grn',!tRes.length?'abrir':tBad?'ver agora':tWarn?'atenção':'ok',nav('torre')),
+  h+=secao('Sistema',[
+    tile('usuarios','👥','Usuários',usu.length+' login(s)',usuAtivos+' ativo(s)','blu','funcionários',nav('usuarios')),
+    tile('torre','🗼','Torre de Comando',tRes.length?(tBad?tBad+' problema(s)':tWarn?tWarn+' aviso(s)':'Tudo normal'):'—',tRes.length?tRes.length+' itens conferidos':'abra para conferir site, domínio e e-mail',!tRes.length?'off':tBad?'red':tWarn?'amb':'grn',!tRes.length?'abrir':tBad?'ver agora':tWarn?'atenção':'ok',nav('torre')),
     tile('cofre','🔐','Cofre',cofreN+' anotação(ões)','cifradas com o seu PIN','blu','protegido',nav('cofre')),
-    tile('site','🌐','Atividade do site',pedUlt?_siteData(pedUlt):(aberto?'—':'🔒'),pedUlt?'último acesso do Pedro'+(pedAcs&&pedAcs.sessoes&&pedAcs.sessoes.length?' · logado em '+pedAcs.sessoes.length+' aparelho(s)':''):'quem mexe no painel do site',siteSt,siteTxt,nav('site'),siteEv.length?[['Eventos carregados',siteEv.length]]:null),
+    tile('site','🌐','Atividade do Site',pedUlt?_siteData(pedUlt):(aberto?'—':'🔒'),pedUlt?'último acesso do Pedro'+(pedAcs&&pedAcs.sessoes&&pedAcs.sessoes.length?' · logado em '+pedAcs.sessoes.length+' aparelho(s)':''):'quem mexe no painel do site',siteSt,siteTxt,nav('site'),siteEv.length?[['Eventos carregados',siteEv.length]]:null),
     tile('passos_pedro','👣','Passos do Pedro',ppL?(ppM?_siteData(ppM.q):'—'):(aberto?'—':'🔒'),ppL?(ppM?'última mudança no site':'nenhuma mudança registrada'):(aberto?'abra para carregar':'tudo que ele faz no site'),ppL?(ppH?'amb':'grn'):siteSt,ppL?ppH+' mudança(s) hoje':(aberto?'abrir':siteTxt),nav('passos_pedro')),
-    tile('clientes_site','🛍️','Clientes no site',cliL?cliAgora+' agora · '+cliHoje+' hoje':(aberto?'—':'🔒'),'clientes logados na loja',cliL?(cliAgora?'grn':'blu'):siteSt,cliL?'ao vivo':siteTxt,nav('clientes_site'))
+    tile('clientes_site','🛍️','Clientes no Site',cliL?cliAgora+' agora · '+cliHoje+' hoje':(aberto?'—':'🔒'),'clientes logados na loja',cliL?(cliAgora?'grn':'blu'):siteSt,cliL?'ao vivo':siteTxt,nav('clientes_site'))
   ]);
+  h+='</div>';
   setPage(h);
 }
 
