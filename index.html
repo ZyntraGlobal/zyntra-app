@@ -567,6 +567,7 @@ input:focus,select:focus,textarea:focus{border-color:#a970ff!important;box-shado
   <div class="ni" id="ni-torre" onclick="ir('torre',this)"><span class="ico">🗼</span><span class="lbl">Torre de Comando</span></div>
   <div class="ni" id="ni-cofre" onclick="ir('cofre',this)"><span class="ico">🔐</span><span class="lbl">Cofre</span></div>
   <div class="ni" id="ni-site" onclick="ir('site',this)"><span class="ico">🌐</span><span class="lbl">Atividade do Site</span></div>
+  <div class="ni" id="ni-passos" onclick="ir('passos_pedro',this)"><span class="ico">👣</span><span class="lbl">Passos do Pedro</span></div>
   <div class="ni" id="ni-clientes" onclick="ir('clientes_site',this)"><span class="ico">🛍️</span><span class="lbl">Clientes no Site</span></div>
   <div class="ni" onclick="fazerBackupG()" id="ni-backup"><span class="ico">💾</span><span class="lbl">Backup</span></div>
   <div class="ni" onclick="sairSistema()" id="ni-sair"><span class="ico">🚪</span><span class="lbl">Sair</span></div>
@@ -1199,12 +1200,12 @@ function ir(tipo,arg,el){
   if(el)el.classList.add('on');
   _curPage=tipo;_curMes=arg||0;
   // 'usuarios' é sempre exclusivo do dono, nunca liberável por permissão
-  if((tipo==='usuarios'||tipo==='mensal'||tipo==='site'||tipo==='clientes_site'||tipo==='torre'||tipo==='reembolsos'||tipo==='cofre')&&_isFuncionario()){_bloqueadoFunc();document.getElementById('ptitle').textContent='Acesso Restrito';return;}
+  if((tipo==='usuarios'||tipo==='mensal'||tipo==='site'||tipo==='clientes_site'||tipo==='passos_pedro'||tipo==='torre'||tipo==='reembolsos'||tipo==='cofre')&&_isFuncionario()){_bloqueadoFunc();document.getElementById('ptitle').textContent='Acesso Restrito';return;}
   if(!_paginaPermitida(tipo)){
     if(tipo==='dash'&&_isFuncionario()){document.getElementById('ptitle').textContent='Início';pInicioFunc();return;}
     _bloqueadoFunc();document.getElementById('ptitle').textContent='Acesso Restrito';return;
   }
-  var titulos={dash:'Dashboard',est_produtos:'Estoque — Produtos',est_fin:'Estoque — Financeiro',est_mov:'Estoque — Movimentações',est_alertas:'Estoque — Alertas',rtu_lanc:'Controle RTU — Lançamentos',rtu_resumo:'Controle RTU — Resumo Anual',notif:'Alertas & Notificações',fornecedores:'Fornecedores',compras:'Compras — Lista de Compras',pendencias:'Avisos & Pendências',marketplaces:'Marketplaces — Saldo & A Receber',gateways:'Gateways — Saldo & Retenções',investimentos:'Investimentos — Aplicações por Conta',usuarios:'Usuários & Acessos',inicio:'Início',mensal:'Resumo Mensal',chargebacks:'Chargebacks — Stark Bank',recebimentos:'Recebimentos — Stark Bank',site:'Atividade do Site — zyntraglobal.com.br',clientes_site:'Clientes no Site — quem entrou e o que fez',torre:'Torre de Comando — site, domínio, e-mail e acessos',cofre:'Cofre — anotações secretas (cifradas com seu PIN)',reembolsos:'Reembolsos — Central do site'};
+  var titulos={dash:'Dashboard',est_produtos:'Estoque — Produtos',est_fin:'Estoque — Financeiro',est_mov:'Estoque — Movimentações',est_alertas:'Estoque — Alertas',rtu_lanc:'Controle RTU — Lançamentos',rtu_resumo:'Controle RTU — Resumo Anual',notif:'Alertas & Notificações',fornecedores:'Fornecedores',compras:'Compras — Lista de Compras',pendencias:'Avisos & Pendências',marketplaces:'Marketplaces — Saldo & A Receber',gateways:'Gateways — Saldo & Retenções',investimentos:'Investimentos — Aplicações por Conta',usuarios:'Usuários & Acessos',inicio:'Início',mensal:'Resumo Mensal',chargebacks:'Chargebacks — Stark Bank',recebimentos:'Recebimentos — Stark Bank',site:'Atividade do Site — zyntraglobal.com.br',clientes_site:'Clientes no Site — quem entrou e o que fez',passos_pedro:'Passos do Pedro — tudo que ele faz no site',torre:'Torre de Comando — site, domínio, e-mail e acessos',cofre:'Cofre — anotações secretas (cifradas com seu PIN)',reembolsos:'Reembolsos — Central do site'};
   document.getElementById('ptitle').textContent=titulos[tipo]||(tipo==='pag'?'Pagamentos — '+MFULL[(arg||1)-1]+' 2026':tipo);
   if(tipo==='dash')pDash();
   else if(tipo==='est_produtos')pEstProdutos();
@@ -1228,6 +1229,7 @@ function ir(tipo,arg,el){
   else if(tipo==='reembolsos')pReembolsos();
   else if(tipo==='site')pSite();
   else if(tipo==='clientes_site')pClientesSite();
+  else if(tipo==='passos_pedro')pPassosPedro();
   else if(tipo==='torre')pTorre();
   else if(tipo==='cofre')pCofre();
   else if(tipo==='inicio')pInicioFunc();
@@ -1354,7 +1356,10 @@ function pDash(){
 
   // ── PAINEL DE BORDO: um bloco por aba do menu (clique abre a aba) ──
   var func=_isFuncionario();
-  var podeVer=function(t){if(func&&(t==='usuarios'||t==='mensal'||t==='site'||t==='clientes_site'||t==='torre'||t==='reembolsos'||t==='cofre'))return false;return _paginaPermitida(t);};
+  var podeVer=function(t){if(func&&(t==='usuarios'||t==='mensal'||t==='site'||t==='clientes_site'||t==='passos_pedro'||t==='torre'||t==='reembolsos'||t==='cofre'))return false;
+    // Mesma regra de antes: a área "Dashboard" já mostra estes 7 cartões; os outros pedem a própria área.
+    if(['est_produtos','pag','rtu_lanc','compras','pendencias','marketplaces','gateways'].indexOf(t)>=0)return true;
+    return _paginaPermitida(t);};
   var cor=function(st){return st==='red'?'var(--red)':st==='amb'?'var(--amb)':st==='blu'?'#8cc5c7':st==='off'?'var(--t3)':'var(--grn)';};
   var tile=function(t,ico,tit,val,sub,st,stTxt,onclick,det){
     if(!podeVer(t))return '';
@@ -1391,8 +1396,9 @@ function pDash(){
   var tRes=Object.keys(_torre.res).map(function(k){return _torre.res[k].s;});
   var tBad=tRes.filter(function(x){return x==='bad';}).length,tWarn=tRes.filter(function(x){return x==='warn';}).length;
   var rbPend=_rb.dados?(_rb.dados.solicitacoes||[]).filter(function(x){return x.status==='pendente'||x.status==='info';}).length:null;
-  var siteEv=_site.ev||[],pedEv=siteEv.filter(function(e){return _siteQuem(e)===SITE_PEDRO;});
-  var acsL=_acs.dados?_acsLista():null;
+  var siteEv=_site.auth?_site.ev||[]:[],pedEv=siteEv.filter(function(e){return _siteQuem(e)===SITE_PEDRO;});
+  var acsL=_site.auth&&_acs.dados?_acsLista():null;
+  var ppL=_site.auth&&_pp.dados?_ppLista():null,ppM=ppL?ppL.find(_ppEhMudanca):null,ppH=ppL?ppL.filter(function(x){return x.q.slice(0,10)===_acsDesde(0).slice(0,10)&&_ppEhMudanca(x);}).length:0;
   var pedAcs=acsL?acsL.find(function(u){return u.login===SITE_PEDRO;}):null;
   var pedUlt=_acsMax(pedAcs?pedAcs._ult:'',pedEv[0]?String(pedEv[0].date_local||'').slice(0,19):'');
   var cliL=acsL?acsL.filter(function(u){return !_acsEquipe(u);}):null;
@@ -1433,6 +1439,7 @@ function pDash(){
     tile('torre','🗼','Torre de comando',tRes.length?(tBad?tBad+' problema(s)':tWarn?tWarn+' aviso(s)':'Tudo normal'):'—',tRes.length?tRes.length+' itens conferidos':'abra para conferir site, domínio e e-mail',!tRes.length?'off':tBad?'red':tWarn?'amb':'grn',!tRes.length?'abrir':tBad?'ver agora':tWarn?'atenção':'ok',nav('torre')),
     tile('cofre','🔐','Cofre',cofreN+' anotação(ões)','cifradas com o seu PIN','blu','protegido',nav('cofre')),
     tile('site','🌐','Atividade do site',pedUlt?_siteData(pedUlt):(aberto?'—':'🔒'),pedUlt?'último acesso do Pedro'+(pedAcs&&pedAcs.sessoes&&pedAcs.sessoes.length?' · logado em '+pedAcs.sessoes.length+' aparelho(s)':''):'quem mexe no painel do site',siteSt,siteTxt,nav('site'),siteEv.length?[['Eventos carregados',siteEv.length]]:null),
+    tile('passos_pedro','👣','Passos do Pedro',ppL?(ppM?_siteData(ppM.q):'—'):(aberto?'—':'🔒'),ppL?(ppM?'última mudança no site':'nenhuma mudança registrada'):(aberto?'abra para carregar':'tudo que ele faz no site'),ppL?(ppH?'amb':'grn'):siteSt,ppL?ppH+' mudança(s) hoje':(aberto?'abrir':siteTxt),nav('passos_pedro')),
     tile('clientes_site','🛍️','Clientes no site',cliL?cliAgora+' agora · '+cliHoje+' hoje':(aberto?'—':'🔒'),'clientes logados na loja',cliL?(cliAgora?'grn':'blu'):siteSt,cliL?'ao vivo':siteTxt,nav('clientes_site'))
   ]);
   setPage(h);
@@ -4973,7 +4980,7 @@ function _sessaoAtual(){
 // 'usuarios' e 'mensal' são sempre só do dono.
 function _ajustarSidebarFunc(){
   var func=_isFuncionario();
-  var pode=function(t){return !func||(t!=='usuarios'&&t!=='mensal'&&t!=='site'&&t!=='clientes_site'&&t!=='torre'&&t!=='reembolsos'&&t!=='cofre'&&_paginaPermitida(t));};
+  var pode=function(t){return !func||(t!=='usuarios'&&t!=='mensal'&&t!=='site'&&t!=='clientes_site'&&t!=='passos_pedro'&&t!=='torre'&&t!=='reembolsos'&&t!=='cofre'&&_paginaPermitida(t));};
   document.querySelectorAll('.sb .ni').forEach(function(el){
     var m=(el.getAttribute('onclick')||'').match(/ir\('([a-z_0-9]+)'/);
     // "Dashboard" é a porta do "Início" do funcionário (ir('dash') abre o Início pra ele)
@@ -5402,7 +5409,7 @@ async function _acsBuscar(dias){
   if(!r.ok)throw new Error('O site respondeu com erro '+r.status+'.');
   return r.json();
 }
-function _acsRefresh(){if(_curPage==='clientes_site')_clientesRender();else if(_curPage==='site')_siteRender();}
+function _acsRefresh(){if(_curPage==='clientes_site')_clientesRender();else if(_curPage==='site')_siteRender();else if(_curPage==='passos_pedro')_ppRender();}
 async function _acsCarregar(quieto){
   if(_acs.carregando||!_site.auth)return;
   _acs.carregando=true;if(!quieto){_acs.erro='';_acsRefresh();}
@@ -5571,6 +5578,164 @@ function _acsEquipeHtml(){
   var eq=_acsLista().filter(_acsEquipe).sort(function(a,b){return a.login===SITE_PEDRO?-1:b.login===SITE_PEDRO?1:(a._ult<b._ult?1:-1);});
   if(!eq.length)return '';
   return '<div class="panel" style="margin-bottom:12px"><div class="ph"><div class="pt">🛠️ Equipe com acesso ao painel ('+eq.length+')</div><div style="font-size:11px;color:var(--t3)">último acesso, aparelhos logados e passos — clique no nome</div></div>'+_acsLinhas(eq,true)+'</div>';
+}
+
+// ── PASSOS DO PEDRO ───────────────────────────────────────────────────────
+// Linha do tempo só da conta adminpdr (pelo NÚMERO da conta, nunca pelo nome:
+// existe cliente de teste chamado "pedro..."). Junta três fontes:
+//  1) registro novo: /wp-json/zyntra/v1/passos (snippet 57, desde 28/11/2026);
+//  2) histórico do painel (Simple History, guarda cerca de 1 mês);
+//  3) versões salvas (revisões) de páginas, posts e modelos, com quem salvou.
+var _pp={dados:null,passos:[],mais:false,sh:[],carregando:false,erro:'',dias:7,tipo:'',busca:'',quando:0,timer:null,max:200};
+var PP_INICIO='2026-11-28 17:00';
+var PP_TIPOS={entrada:['🔑','Entrada ou saída'],tela:['👀','Abriu no painel'],loja:['🛍️','Viu na loja'],mudou:['✏️','Mudou'],apagou:['🗑️','Apagou'],sistema:['🧩','Plugins, usuários e configurações']};
+var PP_FONTES={novo:'registro novo',sh:'histórico do painel',rev:'versões salvas'};
+async function _ppBuscar(antes){
+  var r=await fetch(SITE_URL+'/wp-json/zyntra/v1/passos'+(antes?'?antes='+antes:''),{headers:{'Authorization':_site.auth},cache:'no-store'});
+  if(r.status===401||r.status===403)throw new Error('O site recusou a senha de aplicativo. Reconecte em Atividade do Site → ⚙️ Conexão.');
+  if(r.status===404)throw new Error('O registro está desligado no site, ou a conta adminpdr não existe mais (Snippets → "Zyntra - passos do Pedro").');
+  if(!r.ok)throw new Error('O site respondeu com erro '+r.status+'.');
+  return r.json();
+}
+function _ppJunta(atual,novos){var v={};return novos.concat(atual).filter(function(x){if(v[x.id])return false;v[x.id]=1;return true;});}
+async function _ppCarregar(quieto){
+  if(_pp.carregando||!_site.auth)return;
+  _pp.carregando=true;if(!quieto){_pp.erro='';_ppRender();}
+  try{
+    var primeira=!_pp.dados,d=await _ppBuscar(0);
+    // Se chegaram mais de 500 passos desde a última leitura, recomeça para não deixar buraco.
+    var emenda=_pp.passos.length&&d.passos.length&&d.passos[d.passos.length-1].id<=_pp.passos[0].id;
+    if(primeira||!emenda){_pp.passos=d.passos||[];_pp.mais=!!d.mais;}
+    else _pp.passos=_ppJunta(_pp.passos,d.passos);
+    _pp.dados=d;
+    var ev=[];for(var p=1;p<=(primeira?12:1);p++){var l=await _siteBuscar(p);ev=ev.concat(l);if(l.length<100)break;}
+    _pp.sh=_ppJunta(_pp.sh,ev);
+    _pp.quando=Date.now();_pp.erro='';
+  }catch(e){_pp.erro=(e&&e.message)||'Não foi possível falar com o site.';if(/Failed to fetch|NetworkError/i.test(_pp.erro))_pp.erro='Sem conexão com o site agora. Tente de novo em instantes.';}
+  _pp.carregando=false;_ppRender();
+}
+async function ppMaisAntigos(){
+  if(_pp.carregando||!_site.auth||!_pp.passos.length)return;
+  _pp.carregando=true;_ppRender();
+  try{var d=await _ppBuscar(_pp.passos[_pp.passos.length-1].id);_pp.passos=_pp.passos.concat(d.passos||[]);_pp.mais=!!d.mais;}
+  catch(e){_pp.erro=(e&&e.message)||'Não foi possível carregar.';}
+  _pp.carregando=false;_pp.max+=500;_ppRender();
+}
+function _ppAuto(){
+  clearInterval(_pp.timer);
+  _pp.timer=setInterval(function(){
+    if(_curPage!=='passos_pedro'||!_site.auth){clearInterval(_pp.timer);return;}
+    if(!document.hidden){_ppCarregar(true);if(typeof _acsCarregar==='function')_acsCarregar(true);}
+  },60000);
+}
+function _ppTipoSh(e){
+  var k=String(e.message_key||''),a=_siteArea(e);
+  if(a==='entradas')return 'entrada';
+  if(/delet|trash/.test(k))return 'apagou';
+  if(a==='plugins'||a==='usuarios'||a==='config')return 'sistema';
+  return 'mudou';
+}
+function _ppSeg(q){var m=String(q||'').match(/^(\d{4})-(\d\d)-(\d\d)[ T](\d\d):(\d\d)(?::(\d\d))?/);return m?Date.UTC(+m[1],m[2]-1,+m[3],+m[4],+m[5],+(m[6]||0))/1000:0;}
+function _ppLista(){
+  var uid=String(((_pp.dados||{}).conta||{}).id||57),l=[],porSeg={},porPost={};
+  var guarda=function(x){
+    l.push(x);
+    porSeg[x.tipo+'|'+_ppSeg(x.q)]=1;
+    if(x.post&&x.tipo==='mudou')porPost[x.post+'|'+x.q.slice(0,16)]=1;
+  };
+  _pp.passos.forEach(function(p){guarda({q:p.quando,tipo:PP_TIPOS[p.tipo]?p.tipo:'mudou',txt:p.txt,ip:p.ip,post:p.post_id,fonte:'novo',n:1});});
+  // O mesmo fato nas duas fontes (mesmo tipo, até 5 s de diferença) aparece uma vez só.
+  _pp.sh.forEach(function(e){
+    if(e.initiator!=='wp_user'||String((e.initiator_data||{}).user_id||'')!==uid)return;
+    var q=String(e.date_local||'').slice(0,19),t=_ppTipoSh(e),s=_ppSeg(q);
+    for(var i=-5;i<=5;i++)if(q>=PP_INICIO&&porSeg[t+'|'+(s+i)])return;
+    var ips=Object.keys(e.ip_addresses||{}).map(function(k){return e.ip_addresses[k];}).filter(Boolean).join(', ');
+    l.push({q:q,tipo:t,txt:String(e.message||''),ip:ips,post:Number((e.context||{}).post_id)||0,fonte:'sh',n:Number(e.subsequent_occasions_count)||1,det:e});
+    var pid=Number((e.context||{}).post_id)||0;if(pid&&t==='mudou')porPost[pid+'|'+q.slice(0,16)]=1;
+  });
+  (((_pp.dados||{}).revisoes)||[]).forEach(function(r){
+    if(porPost[r.post_id+'|'+String(r.quando).slice(0,16)])return;
+    var tp=({page:'a página',post:'o post',elementor_library:'o modelo do Elementor',product:'o produto'})[r.tipo]||r.tipo;
+    l.push({q:r.quando,tipo:'mudou',txt:'Salvou '+tp+' "'+(r.titulo||'#'+r.post_id)+'"',ip:'',post:r.post_id,fonte:'rev',n:r.vezes||1});
+  });
+  return l.sort(function(a,b){return a.q<b.q?1:a.q>b.q?-1:0;});
+}
+function _ppEhMudanca(x){return x.tipo==='mudou'||x.tipo==='apagou'||x.tipo==='sistema';}
+function ppFiltro(campo,v){_pp[campo]=v;_pp.max=200;_ppRender();}
+function _ppLinha(x){
+  var t=PP_TIPOS[x.tipo],mud=_ppEhMudanca(x),apg=x.tipo==='apagou';
+  return '<div style="display:flex;gap:12px;padding:10px 16px;border-bottom:1px solid var(--bdr);'+(apg?'background:rgba(248,113,113,.07);box-shadow:inset 3px 0 0 #f87171;':mud?'box-shadow:inset 3px 0 0 #a970ff;':'')+'">'+
+    '<div style="flex:0 0 44px;font-size:12px;font-weight:700;color:var(--t2)">'+_escH(x.q.slice(11,16))+'</div>'+
+    '<div style="flex:0 0 22px;font-size:16px;line-height:1.2;text-align:center">'+t[0]+'</div>'+
+    '<div style="flex:1;min-width:0">'+
+      '<div style="font-size:12.5px;color:'+(mud?'var(--t)':'var(--t2)')+';font-weight:'+(mud?'600':'400')+';line-height:1.45;word-break:break-word">'+_escH(x.txt)+(x.n>1?' <span class="pill pn">'+x.n+'×</span>':'')+'</div>'+
+      (x.det?_siteDetalhes(x.det):'')+
+      '<div style="margin-top:3px;font-size:11.5px;color:var(--t2);display:flex;flex-wrap:wrap;gap:3px 12px"><span>'+t[1]+'</span><span>'+PP_FONTES[x.fonte]+'</span>'+(x.ip?'<span>🌍 IP '+_escH(x.ip)+'</span>':'')+
+        (x.post&&!apg?'<a href="'+SITE_URL+'/wp-admin/post.php?post='+(+x.post)+'&amp;action=edit" target="_blank" rel="noopener" style="color:#c9a6ff">abrir no site ↗</a>':'')+'</div>'+
+    '</div></div>';
+}
+function pPassosPedro(){
+  if(_isFuncionario()){_bloqueadoFunc();return;}
+  var cfg=DB.siteMon;
+  if(!cfg||!cfg.senhaEnc){setPage('<div class="panel"><div class="empty" style="padding:44px 28px"><div style="font-size:32px;margin-bottom:10px">👣</div><div style="font-size:14px;font-weight:600;color:var(--t2);margin-bottom:6px">Conecte o Gestão ao site primeiro</div><div style="font-size:12px;color:var(--t3);margin-bottom:16px">Esta aba usa a mesma conexão da Atividade do Site.</div><button class="btn btnp" onclick="ir(\'site\',document.getElementById(\'ni-site\'))">🔗 Conectar ao site</button></div></div>');return;}
+  if(!_site.auth){
+    setPage('<div class="panel"><div class="empty" style="padding:48px 30px"><div style="font-size:34px;margin-bottom:10px">🔒</div><div style="font-size:14px;font-weight:600;color:var(--t2);margin-bottom:6px">Passos do Pedro — protegido</div><div style="font-size:12px;color:var(--t3);margin-bottom:16px">Digite o PIN do cofre para ver o que o Pedro fez no site.</div><button class="btn btnp" onclick="_ppDesbloquear()">🔓 Abrir com PIN</button></div></div>');
+    if(_cofreAberto())_ppDesbloquear();
+    return;
+  }
+  _ppRender();_ppAuto();_ppCarregar(!!_pp.dados);
+  if(!_acs.dados)_acsCarregar(true);
+}
+function _ppDesbloquear(){
+  var cfg=DB.siteMon;if(!cfg||!cfg.senhaEnc)return;
+  _cofreVer('Atividade do site',cfg.senhaEnc,function(s){fecharM();_site.auth=_siteAuth(cfg.user,s);_site.ev=[];pPassosPedro();});
+}
+function _ppRender(){
+  if(_curPage!=='passos_pedro'||!_site.auth)return;
+  var foco=document.activeElement&&document.activeElement.id==='pp-busca'?document.activeElement.selectionStart:-1;
+  var todos=_ppLista(),hojeK=_acsDesde(0).slice(0,10);
+  var ultMud=todos.find(_ppEhMudanca),ult=todos[0];
+  var hj=todos.filter(function(x){return x.q.slice(0,10)===hojeK;}),hjMud=hj.filter(_ppEhMudanca).length;
+  var acs=_acs.dados?(_acs.dados.usuarios||[]).find(function(u){return u.login===SITE_PEDRO;}):null,ses=acs?(acs.sessoes||[]):null;
+  var desde=_pp.dias===1?hojeK:_pp.dias?_acsDesde(_pp.dias):'';
+  var lista=todos.filter(function(x){
+    if(desde&&x.q<desde)return false;
+    if(_pp.tipo==='alt'&&!_ppEhMudanca(x))return false;
+    if(_pp.tipo==='ver'&&x.tipo!=='tela'&&x.tipo!=='loja')return false;
+    if(_pp.tipo&&_pp.tipo!=='alt'&&_pp.tipo!=='ver'&&x.tipo!==_pp.tipo)return false;
+    if(_pp.busca&&x.txt.toLowerCase().indexOf(_pp.busca.toLowerCase())<0)return false;
+    return true;
+  });
+  var vazio=_pp.dados?'—':'…';
+  var h='<div class="g4">';
+  h+='<div class="card hl"><div class="lbl">Última mudança no site</div><div class="val gld" style="font-size:18px">'+(ultMud?_escH(_siteData(ultMud.q)):vazio)+'</div><div class="sub" style="word-break:break-word">'+(ultMud?_escH(ultMud.txt.slice(0,80)):'')+'</div></div>';
+  h+='<div class="card"><div class="lbl">Último passo registrado</div><div class="val blu" style="font-size:18px">'+(ult?_escH(_siteData(ult.q)):vazio)+'</div><div class="sub">'+(ult?PP_TIPOS[ult.tipo][1]:'')+'</div></div>';
+  h+='<div class="card'+(hjMud?' warn':' ok')+'"><div class="lbl">Hoje</div><div class="val" style="color:'+(hjMud?'var(--amb)':'var(--grn)')+'">'+(_pp.dados?hjMud:'…')+'</div><div class="sub">mudança(s) · '+hj.length+' passo(s) no total</div></div>';
+  h+='<div class="card"><div class="lbl">Sessões abertas</div><div class="val">'+(ses?ses.length:'…')+'</div><div class="sub">'+(ses&&ses.length?ses.map(function(s){return _escH(_acsAparelho(s.aparelho))+' desde '+_escH(_siteData(s.login));}).join('<br>'):'')+'</div></div>';
+  h+='</div>';
+  var op=function(l,v){return l.map(function(o){return '<option value="'+o[0]+'"'+(v===o[0]?' selected':'')+'>'+o[1]+'</option>';}).join('');};
+  h+='<div class="brow">';
+  h+='<select class="sel" onchange="ppFiltro(\'dias\',+this.value)">'+op([[1,'Hoje'],[7,'7 dias'],[30,'30 dias'],[0,'Tudo que existe']],_pp.dias)+'</select>';
+  h+='<select class="sel" onchange="ppFiltro(\'tipo\',this.value)">'+op([['','Todos os passos'],['alt','Só o que ele mudou'],['apagou','Só o que ele apagou'],['sistema','Plugins, usuários e configurações'],['ver','Só telas e páginas abertas'],['entrada','Só entradas e saídas']],_pp.tipo)+'</select>';
+  h+='<input class="inp" id="pp-busca" style="width:220px" placeholder="Buscar (ex.: nome do produto)" value="'+_escH(_pp.busca)+'" oninput="_pp.busca=this.value;clearTimeout(_pp._tb);_pp._tb=setTimeout(_ppRender,250)">';
+  h+='<button class="btn bsm" onclick="_ppCarregar()"'+(_pp.carregando?' disabled':'')+'>'+(_pp.carregando?'⏳ Atualizando...':'🔄 Atualizar')+'</button>';
+  h+='<span style="margin-left:auto;font-size:11px;color:var(--t3)">'+(_pp.quando?'atualizado '+new Date(_pp.quando).toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'})+' · sozinho a cada minuto':'')+'</span></div>';
+  if(_pp.erro)h+='<div class="panel" style="margin-bottom:12px;border-color:rgba(248,113,113,.4)"><div style="padding:12px 16px;font-size:12.5px;color:var(--red)">⚠️ '+_escH(_pp.erro)+(_pp.dados?' A lista abaixo pode estar desatualizada.':'')+'</div></div>';
+  if(_pp.dados&&!_pp.dados.ligado)h+='<div class="panel" style="margin-bottom:12px"><div style="padding:12px 16px;font-size:12.5px;color:var(--amb)">⚠️ O registro novo ainda não foi preparado no site. Por enquanto, aparecem só o histórico do painel e as versões salvas.</div></div>';
+  var corte=lista.slice(0,_pp.max),dias={},ordem=[];
+  corte.forEach(function(x){var d=x.q.slice(0,10);if(!dias[d]){dias[d]=[];ordem.push(d);}dias[d].push(x);});
+  if(!lista.length)h+='<div class="panel"><div class="empty" style="padding:40px 24px">'+(_pp.carregando&&!_pp.dados?'Carregando os passos do Pedro...':_pp.dados?'Nenhum passo registrado com esses filtros.':'Não foi possível carregar.')+'</div></div>';
+  ordem.forEach(function(d){
+    var l=dias[d],nm=l.filter(_ppEhMudanca).length;
+    h+='<div class="panel" style="margin-bottom:12px"><div class="ph"><div class="pt">📅 '+_escH(_siteDiaTitulo(d))+'</div><div style="font-size:11.5px;color:var(--t3)">'+l.length+' passo(s) · '+nm+' mudança(s)</div></div>'+l.map(_ppLinha).join('')+'</div>';
+  });
+  if(lista.length>corte.length)h+='<div style="text-align:center;margin-bottom:12px"><button class="btn bsm" onclick="_pp.max+=300;_ppRender()">⬇ Mostrar mais ('+(lista.length-corte.length)+')</button></div>';
+  else if(_pp.mais)h+='<div style="text-align:center;margin-bottom:12px"><button class="btn bsm" onclick="ppMaisAntigos()"'+(_pp.carregando?' disabled':'')+'>⬇ Carregar passos mais antigos</button></div>';
+  h+='<div style="margin-top:10px;font-size:12px;color:var(--t2);line-height:1.6">Só entra a conta <b>adminpdr</b>. As <b>telas e páginas abertas</b> são anotadas desde 28/11/2026 às 17h e ficam guardadas por 180 dias. Antes disso, existem só as mudanças do histórico do painel (cerca de 1 mês) e as versões salvas das páginas. Não ficam gravados senhas, textos digitados nem valores das configurações. Alguma mudança feita dentro de um plugin pode não aparecer. Como o Pedro é administrador, ele também consegue desligar esse registro.</div>';
+  var pg=document.querySelector('.pg'),y=pg?pg.scrollTop:0;
+  setPage(h);
+  if(pg)pg.scrollTop=y;
+  if(foco>=0){var i=document.getElementById('pp-busca');if(i){i.focus();i.setSelectionRange(foco,foco);}}
 }
 
 // ── TORRE DE COMANDO — termômetro do site, domínio, e-mail, loja e acessos ──
