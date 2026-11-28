@@ -599,92 +599,7 @@ input:focus,select:focus,textarea:focus{border-color:#a970ff!important;box-shado
 
 <script>
 // ── DADOS INICIAIS ─────────────────────────────────────
-var PRODUTOS_BASE=[
-  {id:1, nome:"MOUSE REDRAGON STORM M808W RGB BRANCO",                      cod:1, ncm:"8471.60.53",cat:"Mouse",        qty:0,min:2, cmv:0,preco:0,vendas30:0,fornecedor:'Redragon',  leadTime:7},
-  {id:2, nome:"MOUSE REDRAGON GRIFFIN M607 RGB PRETO",                      cod:2, ncm:"8471.60.53",cat:"Mouse",        qty:0,min:2, cmv:0,preco:0,vendas30:0,fornecedor:'Redragon',  leadTime:7},
-  {id:3, nome:"SUPORTE HEADSET REDRAGON H300 PRO RGB PRETO",                cod:3, ncm:"3926.90.90",cat:"Acessório",    qty:0,min:1, cmv:0,preco:0,vendas30:0,fornecedor:'Redragon',  leadTime:7},
-  {id:4, nome:"CAIXA DE SOM REDRAGON ANVIL RGB BRANCO GS520W",              cod:4, ncm:"8518.50.00",cat:"Som",          qty:0,min:1, cmv:0,preco:0,vendas30:0,fornecedor:'Redragon',  leadTime:7},
-  {id:5, nome:"MOUSE GAMER REDRAGON M612-RGB PREDATOR USB PRETO",           cod:5, ncm:"8471.60.53",cat:"Mouse",        qty:0,min:2, cmv:0,preco:0,vendas30:0,fornecedor:'Redragon',  leadTime:7},
-  {id:6, nome:"MOUSE GAMER REDRAGON GRIFFIN M607W RGB BRANCO",              cod:6, ncm:"8471.60.53",cat:"Mouse",        qty:0,min:2, cmv:0,preco:0,vendas30:0,fornecedor:'Redragon',  leadTime:7},
-  {id:7, nome:"CAIXA DE SOM GAMER REDRAGON ANVIL RGB PRETO GS520",          cod:7, ncm:"8518.29.90",cat:"Som",          qty:0,min:1, cmv:0,preco:0,vendas30:0,fornecedor:'Redragon',  leadTime:7},
-  {id:8, nome:"MOUSE GAMER REDRAGON M913 IMPACT ELITE WIRELESS PRETO",      cod:8, ncm:"8471.60.53",cat:"Mouse",        qty:0,min:2, cmv:157.92,preco:0,vendas30:0,fornecedor:'Redragon',  leadTime:7},
-  {id:9, nome:"MOUSE GAMER HYPERX PULSEFIRE HX-MC002B PRETO",               cod:9, ncm:"8471.60.53",cat:"Mouse",        qty:0,min:1, cmv:0,preco:0,vendas30:0,fornecedor:'HyperX',    leadTime:10},
-  {id:10,nome:"MOUSEPAD GAMER REDRAGON SUZAKU P003",                        cod:10,ncm:"4016.10.90",cat:"Mousepad",     qty:0,min:2, cmv:0,preco:0,vendas30:0,fornecedor:'Redragon',  leadTime:7},
-  {id:11,nome:"MOUSE GAMER HYPERX PULSEFIRE FPS PRO",                       cod:11,ncm:"8471.60.53",cat:"Mouse",        qty:0,min:1, cmv:0,preco:0,vendas30:0,fornecedor:'HyperX',    leadTime:10},
-  {id:12,nome:"MOUSE GAMER REDRAGON M991 RGB PRETO",                        cod:12,ncm:"8471.60.53",cat:"Mouse",        qty:0,min:1, cmv:0,preco:0,vendas30:0,fornecedor:'Redragon',  leadTime:7},
-  {id:13,nome:"TECLADO MECÂNICO REDRAGON K585 DITI",                        cod:13,ncm:"8471.60.52",cat:"Teclado",      qty:0,min:1, cmv:0,preco:0,vendas30:0,fornecedor:'Redragon',  leadTime:7},
-  {id:14,nome:"MOUSE GAMER REDRAGON INVADER M719 RGB",                      cod:14,ncm:"8471.60.53",cat:"Mouse",        qty:0,min:1, cmv:0,preco:0,vendas30:0,fornecedor:'Redragon',  leadTime:7},
-  {id:15,nome:"CAIXA DE SOM GAMER REDRAGON ADIEMUS RGB BRANCO GS560W",      cod:15,ncm:"8518.50.00",cat:"Som",          qty:0,min:1, cmv:0,preco:0,vendas30:0,fornecedor:'Redragon',  leadTime:7},
-  {id:16,nome:"TECLADO MECÂNICO REDRAGON K512 SHIVA PRETO",                 cod:16,ncm:"8471.60.52",cat:"Teclado",      qty:0,min:1, cmv:0,preco:0,vendas30:0,fornecedor:'Redragon',  leadTime:7},
-  {id:17,nome:"MOUSE GAMER HYPERX PULSEFIRE RAID HX-MC005B PRETO",          cod:17,ncm:"8471.60.53",cat:"Mouse",        qty:0,min:1, cmv:0,preco:0,vendas30:0,fornecedor:'HyperX',    leadTime:10},
-  {id:18,nome:"CAIXA DE SOM REDRAGON GS510 RGB PRETO",                      cod:18,ncm:"8518.29.90",cat:"Som",          qty:0,min:1, cmv:0,preco:0,vendas30:0,fornecedor:'Redragon',  leadTime:7},
-  {id:19,nome:"MOUSE GAMER REDRAGON M811 PRO RGB PRETO",                    cod:19,ncm:"8471.60.53",cat:"Mouse",        qty:0,min:1, cmv:0,preco:0,vendas30:0,fornecedor:'Redragon',  leadTime:7},
-  {id:20,nome:"MEMÓRIA RAM KINGSTON FURY BEAST DDR4 8GB",                   cod:20,ncm:"8473.30.42",cat:"Memória",      qty:0,min:1, cmv:0,preco:0,vendas30:0,fornecedor:'Kingston',   leadTime:14},
-  {id:21,nome:"MOUSEPAD GAMER REDRAGON XEON",                               cod:21,ncm:"4016.10.90",cat:"Mousepad",     qty:0,min:2, cmv:0,preco:0,vendas30:0,fornecedor:'Redragon',  leadTime:7},
-  {id:22,nome:"MOUSE GAMER REDRAGON SNIPER PRO M801P",                      cod:22,ncm:"8471.60.53",cat:"Mouse",        qty:0,min:1, cmv:0,preco:0,vendas30:0,fornecedor:'Redragon',  leadTime:7},
-  {id:23,nome:"MOUSE GAMER REDRAGON M908 IMPACT RGB PRETO",                 cod:23,ncm:"8471.60.53",cat:"Mouse",        qty:0,min:2, cmv:108.75,preco:0,vendas30:0,fornecedor:'Redragon',  leadTime:7},
-  {id:24,nome:"CONTROLE GAMER REDRAGON SATURN G807 PRETO",                  cod:24,ncm:"8471.60.59",cat:"Controle",     qty:0,min:1, cmv:0,preco:0,vendas30:0,fornecedor:'Redragon',  leadTime:7},
-  {id:25,nome:"MOUSE GAMER REDRAGON VAMPIRE M686 RGB PRETO",                cod:25,ncm:"8471.60.53",cat:"Mouse",        qty:0,min:1, cmv:0,preco:0,vendas30:0,fornecedor:'Redragon',  leadTime:7},
-  {id:26,nome:"HEADSET REDRAGON ARES H120",                                 cod:26,ncm:"8518.30.00",cat:"Headset",      qty:0,min:1, cmv:0,preco:0,vendas30:0,fornecedor:'Redragon',  leadTime:7},
-  {id:27,nome:"CAIXA DE SOM REDRAGON ORPHEUS GS550 2.0 PRETO",             cod:27,ncm:"8518.50.00",cat:"Som",          qty:0,min:1, cmv:0,preco:0,vendas30:0,fornecedor:'Redragon',  leadTime:7},
-  {id:28,nome:"CAIXA DE SOM REDRAGON ADIEMUS GS560 PRETO",                 cod:28,ncm:"8518.50.00",cat:"Som",          qty:0,min:1, cmv:0,preco:0,vendas30:0,fornecedor:'Redragon',  leadTime:7},
-  {id:29,nome:"MEMÓRIA RAM KEEPDATA DDR4 2400MHZ 8GB",                     cod:29,ncm:"8473.30.42",cat:"Memória",      qty:0,min:1, cmv:0,preco:0,vendas30:0,fornecedor:'',          leadTime:14},
-  {id:30,nome:"MOUSEPAD KINGSTON HYPERX FURY S PRO 30X36",                  cod:30,ncm:"4016.10.90",cat:"Mousepad",     qty:0,min:1, cmv:0,preco:0,vendas30:0,fornecedor:'HyperX',    leadTime:10},
-  {id:31,nome:"FONE HYPERX CLOUD STINGER CORE BRANCO",                      cod:31,ncm:"8518.30.00",cat:"Headset",      qty:0,min:1, cmv:0,preco:0,vendas30:0,fornecedor:'HyperX',    leadTime:10},
-  {id:32,nome:"CONTROLE GAMESIR T4 PRO SEM FIO PRETO",                      cod:32,ncm:"9504.50.00",cat:"Controle",     qty:0,min:1, cmv:0,preco:0,vendas30:0,fornecedor:'GameSir',   leadTime:14},
-  {id:33,nome:"CONTROLE GAMER GAMESIR X2S BLUETOOTH PRETO",                 cod:33,ncm:"9504.50.00",cat:"Controle",     qty:0,min:1, cmv:0,preco:0,vendas30:0,fornecedor:'GameSir',   leadTime:14},
-  {id:34,nome:"CONTROLE GAMESIR KALEID WIRED PRETO",                        cod:34,ncm:"9504.50.00",cat:"Controle",     qty:0,min:1, cmv:0,preco:0,vendas30:0,fornecedor:'GameSir',   leadTime:14},
-  {id:35,nome:"TECLADO MECÂNICO HYPERX ALLOY ORIGINS RGB",                  cod:35,ncm:"8471.60.52",cat:"Teclado",      qty:0,min:1, cmv:0,preco:0,vendas30:0,fornecedor:'HyperX',    leadTime:10},
-  {id:36,nome:"CONTROLE GAMESIR CYCLONE 2 SEM FIO PRETO",                   cod:36,ncm:"9504.50.00",cat:"Controle",     qty:0,min:1, cmv:0,preco:0,vendas30:0,fornecedor:'GameSir',   leadTime:14},
-  {id:37,nome:"CONTROLE GAMESIR G8 GALILEO USB-C CINZA",                    cod:37,ncm:"9504.50.00",cat:"Controle",     qty:0,min:1, cmv:0,preco:0,vendas30:0,fornecedor:'GameSir',   leadTime:14},
-  {id:38,nome:"CONTROLE GAMESIR G7 HE WIRED PRETO",                         cod:38,ncm:"9504.50.00",cat:"Controle",     qty:0,min:1, cmv:0,preco:0,vendas30:0,fornecedor:'GameSir',   leadTime:14},
-  {id:39,nome:"FONE GAMER CORSAIR VOID ELITE RGB WIRELESS PRETO",           cod:39,ncm:"8518.30.00",cat:"Headset",      qty:0,min:1, cmv:0,preco:0,vendas30:0,fornecedor:'Corsair',   leadTime:14},
-  {id:40,nome:"MOUSE GAMER CORSAIR SCIMITAR ELITE USB RGB PRETO",           cod:40,ncm:"8471.60.53",cat:"Mouse",        qty:0,min:1, cmv:0,preco:0,vendas30:0,fornecedor:'Corsair',   leadTime:14},
-  {id:41,nome:"FONE GAMER CORSAIR VOID ELITE RGB WIRELESS BRANCO",          cod:41,ncm:"8518.30.00",cat:"Headset",      qty:0,min:1, cmv:0,preco:0,vendas30:0,fornecedor:'Corsair',   leadTime:14},
-  {id:42,nome:"MOUSEPAD CORSAIR MM200 30X36 PRETO",                         cod:42,ncm:"4016.10.90",cat:"Mousepad",     qty:0,min:1, cmv:0,preco:0,vendas30:0,fornecedor:'Corsair',   leadTime:14},
-  {id:43,nome:"MOUSE REDRAGON STORM M808 RGB PRETO",                        cod:43,ncm:"8471.60.53",cat:"Mouse",        qty:0,min:2, cmv:0,preco:0,vendas30:0,fornecedor:'Redragon',  leadTime:7},
-  {id:44,nome:"KIT FITAS ILUMINAÇÃO CORSAIR ICUE LS100",                    cod:44,ncm:"9405.42.00",cat:"Iluminação",   qty:0,min:1, cmv:0,preco:0,vendas30:0,fornecedor:'Corsair',   leadTime:14},
-  {id:45,nome:"MOUSE GAMER REDRAGON M656 GAINER WIRELESS PRETO",            cod:45,ncm:"8471.60.53",cat:"Mouse",        qty:0,min:1, cmv:0,preco:0,vendas30:0,fornecedor:'Redragon',  leadTime:7},
-  {id:46,nome:"MOUSE CORSAIR HARPOON PRO ÓPTICO RGB PRETO",                 cod:46,ncm:"8471.60.53",cat:"Mouse",        qty:0,min:1, cmv:0,preco:0,vendas30:0,fornecedor:'Corsair',   leadTime:14},
-  {id:47,nome:"MEMÓRIA RAM CORSAIR VENGEANCE RS RGB 16GB DDR4",             cod:47,ncm:"8473.30.42",cat:"Memória",      qty:0,min:1, cmv:0,preco:0,vendas30:0,fornecedor:'Corsair',   leadTime:14},
-  {id:48,nome:"HEADSET GAMER REDRAGON ZEUS PRO H510W WIRELESS BRANCO",      cod:48,ncm:"8518.30.00",cat:"Headset",      qty:0,min:1, cmv:0,preco:0,vendas30:0,fornecedor:'Redragon',  leadTime:7},
-  {id:49,nome:"MOUSE GAMER REDRAGON KING PRO M916AK BRANCO ANIME",          cod:49,ncm:"8471.60.53",cat:"Mouse",        qty:0,min:1, cmv:0,preco:0,vendas30:0,fornecedor:'Redragon',  leadTime:7},
-  {id:50,nome:"HEADSET GAMER REDRAGON PANDORA H350W-RGB USB BRANCO",        cod:50,ncm:"8518.30.00",cat:"Headset",      qty:0,min:1, cmv:0,preco:0,vendas30:0,fornecedor:'Redragon',  leadTime:7},
-  {id:51,nome:"MOUSE GAMER HYPERX PULSEFIRE CORE USB RGB PRETO",            cod:51,ncm:"8471.60.53",cat:"Mouse",        qty:0,min:1, cmv:0,preco:0,vendas30:0,fornecedor:'HyperX',    leadTime:10},
-  {id:52,nome:"HEADSET REDRAGON AURORA H376BR USB PRETO",                   cod:52,ncm:"8518.30.00",cat:"Headset",      qty:0,min:1, cmv:0,preco:0,vendas30:0,fornecedor:'Redragon',  leadTime:7},
-  {id:53,nome:"MOUSE GAMER REDRAGON KING PRO ROSA M916",                    cod:53,ncm:"8471.60.53",cat:"Mouse",        qty:0,min:2, cmv:0,preco:0,vendas30:0,fornecedor:'Redragon',  leadTime:7},
-  {id:54,nome:"HEADSET GAMER LOGITECH SEM FIO G435 PRETO",                  cod:54,ncm:"8518.30.00",cat:"Headset",      qty:0,min:1, cmv:0,preco:0,vendas30:0,fornecedor:'Logitech',  leadTime:14},
-  {id:55,nome:"MOUSEPAD HYPERX FURY PRO HX-MPFS-S-SM SPEED 24X29",         cod:55,ncm:"4016.10.90",cat:"Mousepad",     qty:0,min:1, cmv:0,preco:0,vendas30:0,fornecedor:'HyperX',    leadTime:10},
-  {id:56,nome:"TECLADO GAMER MECÂNICO HYPERX ALLOY ELITE RGB",              cod:56,ncm:"8471.60.52",cat:"Teclado",      qty:0,min:1, cmv:0,preco:0,vendas30:0,fornecedor:'HyperX',    leadTime:10},
-  {id:57,nome:"MOUSE GAMER CORSAIR M75 AIR PRETO",                          cod:57,ncm:"8471.60.53",cat:"Mouse",        qty:0,min:1, cmv:0,preco:0,vendas30:0,fornecedor:'Corsair',   leadTime:14},
-  {id:58,nome:"MEMÓRIA RAM CORSAIR VENGEANCE RGB RS DDR4 16GB 3200MHZ",     cod:58,ncm:"8473.30.42",cat:"Memória",      qty:0,min:1, cmv:0,preco:0,vendas30:0,fornecedor:'Corsair',   leadTime:14},
-  {id:59,nome:"HEADSET GAMER KINGSTON HYPERX CLOUD REVOLVER S 7.1",         cod:59,ncm:"8518.30.00",cat:"Headset",      qty:0,min:1, cmv:0,preco:0,vendas30:0,fornecedor:'HyperX',    leadTime:10},
-  {id:60,nome:"MOUSE GAMER CORSAIR SCIMITAR ELITE SE MMO WIRELESS",         cod:60,ncm:"8471.60.53",cat:"Mouse",        qty:0,min:1, cmv:0,preco:0,vendas30:0,fornecedor:'Corsair',   leadTime:14},
-  {id:61,nome:"MEMÓRIA RAM CORSAIR VENGEANCE LPX DDR4 16GB 2666MHZ",       cod:61,ncm:"8473.30.42",cat:"Memória",      qty:0,min:1, cmv:0,preco:0,vendas30:0,fornecedor:'Corsair',   leadTime:14},
-  {id:62,nome:"CONTROLE GAMER REDRAGON RIFT G710 PC E PS3",                 cod:62,ncm:"9504.50.00",cat:"Controle",     qty:0,min:1, cmv:0,preco:0,vendas30:0,fornecedor:'Redragon',  leadTime:7},
-  {id:63,nome:"CORSAIR VENGEANCE RGB PRO SL DDR4 32GB 3200MHZ",             cod:63,ncm:"8473.30.42",cat:"Memória",      qty:0,min:1, cmv:0,preco:0,vendas30:0,fornecedor:'Corsair',   leadTime:14},
-  {id:64,nome:"SSD EXTERNO CORSAIR EX400U SURVIVOR 1TB USB-C",              cod:64,ncm:"8471.70.40",cat:"Armazenamento",qty:0,min:1, cmv:0,preco:0,vendas30:0,fornecedor:'Corsair',   leadTime:14},
-  {id:65,nome:"CAIXA DE SOM GAMER REDRAGON ANVIL RGB ROSA GS520P",          cod:65,ncm:"8518.50.00",cat:"Som",          qty:0,min:1, cmv:0,preco:0,vendas30:0,fornecedor:'Redragon',  leadTime:7},
-  {id:66,nome:"MOUSE REDRAGON KING M724P 12400 DPI USB-C ROSA",             cod:66,ncm:"8471.60.53",cat:"Mouse",        qty:0,min:2, cmv:65.99,preco:0,vendas30:0,fornecedor:'Redragon',  leadTime:7},
-  {id:67,nome:"MEMÓRIA RAM CORSAIR VENGEANCE RGB PRO 8GB 3600MHZ",          cod:67,ncm:"8473.30.42",cat:"Memória",      qty:0,min:1, cmv:0,preco:0,vendas30:0,fornecedor:'Corsair',   leadTime:14},
-  {id:68,nome:"MEMÓRIA RAM CORSAIR VENGEANCE RGB PRO/SL 32GB DDR4 3600MHZ", cod:68,ncm:"8473.30.42",cat:"Memória",      qty:0,min:1, cmv:0,preco:0,vendas30:0,fornecedor:'Corsair',   leadTime:14},
-  {id:69,nome:"TECLADO GAMER MECÂNICO AJAZZ AK820 PRO WIRELESS PRETO",     cod:69,ncm:"8471.60.52",cat:"Teclado",      qty:0,min:1, cmv:0,preco:0,vendas30:0,fornecedor:'Ajazz',     leadTime:14},
-  {id:70,nome:"MOUSE ATTACK SHARK X6 1K 49G/PAW3395 C/BASE BLACK",              cod:70,ncm:"8471.60.53",cat:"Mouse",        qty:0,min:2,cmv:0,   preco:0,vendas30:0,fornecedor:'',         leadTime:14},
-  {id:71,nome:"TECLADO GAMER MECÂNICO AJAZZ AK820 PRO NACODEXX WIRELESS",      cod:71,ncm:"8471.60.52",cat:"Teclado",      qty:0,min:1,cmv:0,   preco:0,vendas30:0,fornecedor:'Ajazz',    leadTime:14},
-  {id:72,nome:"MOUSE GAMER REDRAGON M724P - ROSA",                              cod:72,ncm:"8471.60.53",cat:"Mouse",        qty:1,min:2,cmv:65.99,preco:0,vendas30:0,fornecedor:'Redragon',leadTime:7},
-  {id:73,nome:"MOUSE GAMER REDRAGON M724P - PRETO",                             cod:73,ncm:"8471.60.53",cat:"Mouse",        qty:1,min:2,cmv:65.99,preco:0,vendas30:0,fornecedor:'Redragon',leadTime:7},
-  {id:74,nome:"TECLADO MECÂNICO GAMER REDRAGON ALIEN - PRETO",                  cod:74,ncm:"8471.60.52",cat:"Teclado",      qty:1,min:1,cmv:441.91,preco:0,vendas30:0,fornecedor:'Redragon',leadTime:7},
-  {id:75,nome:"MOUSE GAMER LAMZU MAYA X AIKLABS - AZUL",                        cod:75,ncm:"8471.60.53",cat:"Mouse",        qty:1,min:1,cmv:598.35,preco:0,vendas30:0,fornecedor:'',        leadTime:14},
-  {id:76,nome:"SUPORTE PARA HEADSET REDRAGON SCEPTER ELITE RGB - PRETO HA311",  cod:76,ncm:"8473.30.90",cat:"Acessório",    qty:1,min:1,cmv:77.41,preco:0,vendas30:0,fornecedor:'Redragon',leadTime:7},
-  {id:77,nome:"HEADSET GAMER REDRAGON PANDORA 2 H350RGB-1 USB - PRETO",         cod:77,ncm:"8518.30.00",cat:"Headset",      qty:2,min:1,cmv:130,  preco:0,vendas30:0,fornecedor:'Redragon',leadTime:7},
-  {id:78,nome:"MOUSE GAMER REDRAGON KING PRO M916P-PRO 26000 DPI USB-C ROSA",   cod:78,ncm:"8471.60.53",cat:"Mouse",        qty:1,min:2,cmv:202.02,preco:0,vendas30:0,fornecedor:'Redragon',leadTime:7}
-];
 
-var RTU_BASE=[
-  {id:1,data:"27/05/2026",produto:"MOUSE GAMER REDRAGON M908",cat:"Eletronicos",valor:108.75,impFed:27.19,impEst:13.05,totalImp:40.24,totalPagar:148.99,mes:5,ano:2026,obs:""},
-  {id:2,data:"27/05/2026",produto:"MOUSE GAMER REDRAGON M913",cat:"Eletronicos",valor:157.92,impFed:39.48,impEst:18.95,totalImp:58.43,totalPagar:216.35,mes:5,ano:2026,obs:""},
-  {id:3,data:"27/05/2026",produto:"MOUSE GAMER REDRAGON M724P",cat:"Eletronicos",valor:65.99,impFed:16.50,impEst:7.92,totalImp:24.42,totalPagar:90.41,mes:5,ano:2026,obs:""}
-];
 
 var RTU_CONFIG={limiteAnual:110000,limiteMes1a3:18000,limiteMes4plus:37000,aliqFed:0.25,aliqEst:0.12,mesInicio:5,anoRef:2026};
 
@@ -727,6 +642,7 @@ async function forcarSincronizar(){
       await window.forcarSincronizarG();
       _atualizarTelaComDadosNovos();
     }
+    if(!_zgDadosProntos())throw new Error('sem dados');
     clearTimeout(trava);
     _notif('✅ Atualizado','Você está com os dados mais recentes','grn');
   }catch(e){
@@ -810,11 +726,13 @@ function _normUsuario(u){
 }
 function loadDB(){
   try{var s=localStorage.getItem('zyntra_gestao_v1');if(s){var d=JSON.parse(s);d.produtos=(d.produtos||[]).map(_normProd);if(!d.mov)d.mov=[];if(!Array.isArray(d.pag))d.pag=[[],[],[],[],[],[],[],[],[],[],[],[]];if(!d.rtu)d.rtu=[];if(!d.chargebacks)d.chargebacks=[];if(!d.cbAvisos)d.cbAvisos=[];if(!d.fornecedores)d.fornecedores=[];if(!d.nForn)d.nForn=1;if(!d.compras)d.compras=[];else d.compras=d.compras.map(_normCompra);if(!d.nCompras)d.nCompras=1;if(!d.pendencias)d.pendencias=[];else d.pendencias=d.pendencias.map(_normPendencia);if(!d.nPendencias)d.nPendencias=1;if(!d.marketplaces)d.marketplaces=[];else d.marketplaces=d.marketplaces.map(_normMkt);if(!d.nMkt)d.nMkt=1;if(!d.saques)d.saques=[];else d.saques=d.saques.map(_normSaque);if(!d.nSaque)d.nSaque=1;if(!d.gateways)d.gateways=[];else d.gateways=d.gateways.map(_normGw);if(!d.nGw)d.nGw=1;if(!d.gwRet)d.gwRet=[];else d.gwRet=d.gwRet.map(_normGwRet);if(!d.nGwRet)d.nGwRet=1;if(!d.investimentos)d.investimentos=[];else d.investimentos=d.investimentos.map(_normInv);if(!d.nInv)d.nInv=1;if(!d.usuarios)d.usuarios=[];else d.usuarios=d.usuarios.map(_normUsuario);if(!d.nUsuarios)d.nUsuarios=1;return d;}}catch(e){}
+  // Aparelho sem dados: começa vazio e SEM _savedAt. Assim _zgPodeSalvar() bloqueia o
+  // salvamento até os dados chegarem do servidor. Nunca colocar dados reais aqui: o código é público.
   return{
-    produtos:JSON.parse(JSON.stringify(PRODUTOS_BASE)).map(_normProd),
+    produtos:[],
     mov:[],
     pag:[[],[],[],[],[],[],[],[],[],[],[],[]],
-    rtu:JSON.parse(JSON.stringify(RTU_BASE)),
+    rtu:[],
     nRtu:10,nPag:100,nMov:100,
     fornecedores:[],nForn:1,
     compras:[],nCompras:1,
@@ -828,6 +746,58 @@ function loadDB(){
   };
 }
 var DB=loadDB();
+
+// ── PROTEÇÃO: lista vazia nunca vai por cima dos dados do servidor ──
+// _savedAt só existe em dados que vieram do servidor.
+function _zgDadosProntos(){return !!(DB&&Number(DB._savedAt)>0&&Array.isArray(DB.produtos));}
+// Uma lista com mais de 5 itens na última versão do servidor ficou vazia de repente.
+// Listas pequenas ficam de fora: dá para apagar todos os itens delas normalmente.
+var _ZG_PROTEGIDAS=['produtos','pag','mov','rtu','fornecedores','compras','pendencias','marketplaces','saques','gateways','gwRet','investimentos','chargebacks','cofreItens'];
+function _zgQtd(l,k){
+  if(!Array.isArray(l))return 0;
+  return k==='pag'?l.reduce(function(n,mes){return n+(Array.isArray(mes)?mes.length:0);},0):l.length; // pagamentos: uma lista por mês
+}
+function _zgSumiu(d){
+  var b=_zgBaseLer()||{};
+  return _ZG_PROTEGIDAS.some(function(k){return _zgQtd(b[k],k)>5&&!_zgQtd(d[k],k);});
+}
+// Motivo do bloqueio, ou '' quando pode salvar.
+function _zgBloqueio(){
+  if(!_zgDadosProntos())return 'Os dados ainda não carregaram do servidor';
+  if(_sessaoAtual().role==='dono'&&_zgSumiu(DB))return 'Uma lista inteira ficou vazia de uma vez';
+  return '';
+}
+function _zgPodeSalvar(){
+  var m=_zgBloqueio();
+  if(!m)return true;
+  console.warn('[ZyntraG] Salvamento bloqueado:',m);
+  try{_notif('⛔ Não foi salvo',m+'. Nada foi alterado no servidor.','red');}catch(e){}
+  try{
+    var novo=loadDB();
+    // A cópia deste aparelho também ficou vazia: volta para a última versão recebida do servidor
+    if(_sessaoAtual().role==='dono'&&Number(novo._savedAt)>0&&_zgSumiu(novo)){
+      localStorage.setItem('zyntra_gestao_v1',JSON.stringify(Object.assign({},_zgBaseLer(),{_papel:'dono'})));
+      localStorage.removeItem('zg_pend');
+      novo=loadDB();
+    }
+    _zgTrocarDB(novo);_calcABC();_zgRedesenhar();
+  }catch(e){}
+  _zgTelaSemDados();
+  return false;
+}
+// Logado, mas sem dados: cobre a tela, para ninguém lançar nada que seria perdido.
+function _zgTelaSemDados(){
+  var el=document.getElementById('zg-sem-dados');
+  if(!_sessaoAtual().token||_zgDadosProntos()){if(el)el.remove();return;}
+  if(el)return;
+  el=document.createElement('div');el.id='zg-sem-dados';
+  el.style.cssText='position:fixed;inset:0;z-index:8900;background:var(--bg,#0b0a10);display:flex;align-items:center;justify-content:center;padding:24px;text-align:center';
+  el.innerHTML='<div style="max-width:340px"><div style="font-size:40px;margin-bottom:10px">☁️</div>'+
+    '<div style="font-size:18px;font-weight:700;color:var(--t);margin-bottom:8px">Carregando seus dados</div>'+
+    '<div style="font-size:13px;line-height:1.6;color:var(--t2);margin-bottom:18px">Eles ainda não chegaram do servidor. Confira a internet. Esta tela some sozinha quando os dados carregarem.</div>'+
+    '<button class="btn btn-p" onclick="forcarSincronizar()">Tentar de novo</button></div>';
+  document.body.appendChild(el);
+}
 
 // ── ABC CLASSIFICATION ────────────────────────────────
 var _abcMap={};
@@ -1044,6 +1014,7 @@ function _zgRedesenhar(){
 var _zgSalvando=false,_zgDeNovo=false;
 window._zgOcupado=function(){return _zgSalvando;};
 function _ghSalvarG(_antes){
+  if(!_zgPodeSalvar())return false;
   // Um salvamento por vez: se pedirem outro no meio, ele sai logo depois com tudo junto
   if(_zgSalvando){_zgDeNovo=true;return;}
   _zgSalvando=true;
@@ -1055,6 +1026,9 @@ function _ghSalvarG(_antes){
   // resumo: enviado junto pra virar o corpo do push instantâneo pros outros aparelhos.
   var _resumoParaPush=_resumoSalvo(_antes||{},DB);
   var _tokenSessao=_sessaoAtual().token;
+  var _usuarioSessao=_sessaoAtual().user;
+  // Outra pessoa entrou enquanto este salvamento estava no ar: não mistura os dados
+  function _trocouUsuario(){var u=_sessaoAtual().user;return !_zgDadosProntos()||!!(u&&u!==_usuarioSessao);}
   var _juntou=0;
   function _enviar(){
     var base=_zgBaseLer();
@@ -1064,6 +1038,7 @@ function _ghSalvarG(_antes){
     .then(function(r){return r.json().then(function(j){return{status:r.status,ok:r.ok,j:j};});})
     .then(function(res){
       if(res.status===409&&res.j&&res.j.conflito&&res.j.data&&_juntou<4){
+        if(_trocouUsuario())throw new Error('Outra pessoa entrou');
         // Alguém salvou antes: junta o que cada um fez e manda de novo
         _juntou++;
         var remoto=res.j.data;
@@ -1080,6 +1055,7 @@ function _ghSalvarG(_antes){
     .then(function(res){
       if(res.status===401){try{_expirar();}catch(e){}throw new Error('Sessão expirada');}
       if(!res.ok||!res.j||!res.j.ok)throw new Error((res.j&&res.j.error)||('HTTP_'+res.status));
+      if(_trocouUsuario())return; // já chegou no servidor; os dados da tela são de outra pessoa
       DB._savedAt=res.j._savedAt;
       try{localStorage.setItem('zyntra_gestao_v1',JSON.stringify(DB));}catch(e){}
       _zgBaseGravar(JSON.parse(JSON.stringify(DB)));
@@ -1106,6 +1082,7 @@ function _ghSalvarG(_antes){
 }
 
 function save(){
+  if(!_zgPodeSalvar())return false; // antes de gravar em qualquer lugar (aparelho, arquivo ou servidor)
   _calcABC();
   // Captura o estado ANTES de sobrescrever o localStorage — precisa vir antes do
   // setItem abaixo, senão "antes" e "depois" viram o mesmo objeto e a mensagem de
@@ -1124,6 +1101,7 @@ function save(){
     try{ window.zyntraElectron.salvar(Object.assign({},DB,{_savedAt:Date.now()})); }catch(e){}
   }
   _ghSalvarG(_antes);
+  return true;
 }
 
 // ── HELPERS ──────────────────────────────────────────
@@ -4904,6 +4882,7 @@ function _atualizarTelaComDadosNovos(){
       try{ ir(novo._papel==='funcionario'?'inicio':'dash'); }catch(e){}
     } else if(_curPage && typeof ir==='function') ir(_curPage,_curMes);
   }catch(e){}
+  finally{_zgTelaSemDados();}
 }
 window.addEventListener('zyntra-sync', _atualizarTelaComDadosNovos);
 function _digitandoNaPagina(){
@@ -4932,10 +4911,7 @@ function initFrases(){setInterval(function(){_fi=(_fi+1)%FRASES.length;var el=do
 
 // ── LOGIN SEGURO ─────────────────────────────────────
 var _SALT='zyntra_gestao_2026';
-var _USERS={
-  'felipe': '2d71431802e57e1ccb68e23240fa3e71f25b0c18283705eaf58ea27c9bcc102e',
-  'colab':  '4d34d096f77b962e35c979af0a7e5f74c26df5e439321e3764b3422f828faad0'
-};
+// As senhas são conferidas só no servidor (relay).
 var _ROLES={'felipe':'dono','colab':'funcionario'};
 function _isFuncionario(){try{var s=JSON.parse(localStorage.getItem('zg_sess')||'{}');return s.role==='funcionario';}catch(e){return false;}}
 // ── PERMISSÕES POR FUNCIONÁRIO ────────────────────────
@@ -5054,6 +5030,7 @@ async function doLogin(){
       // no pior caso segue sem esperar, e o polling normal (10s) resolve depois.
       try{if(typeof window.forcarSincronizarG==='function')await Promise.race([window.forcarSincronizarG(),new Promise(function(r){setTimeout(r,6000);})]);}catch(e){}
       try{ir(res.role==='funcionario'?'inicio':'dash');}catch(e){console.error('pDash error',e);}
+      _zgTelaSemDados();
       document.getElementById('login-bg').classList.add('hidden');
       _iniciarWatch();
       // Renova push subscription ao fazer login
@@ -5083,7 +5060,7 @@ function sairSistema(){
     window.location.reload();
   },false,'Sair');
 }
-function _expirar(){localStorage.removeItem('zg_sess');if(window._zyntraAtualizacaoPendente){window.location.reload();return;}document.getElementById('login-bg').classList.remove('hidden');document.getElementById('li-pass').value='';var e=document.createElement('div');e.style.cssText='position:fixed;top:20px;left:50%;transform:translateX(-50%);background:#1a0c1c;border:1px solid var(--glb);color:var(--ouro);padding:10px 20px;border-radius:8px;font-size:13px;font-weight:600;z-index:10000;box-shadow:0 8px 32px rgba(0,0,0,.5)';e.textContent='🔒 Sessão expirada. Faça login novamente.';document.body.appendChild(e);setTimeout(function(){e.remove();},4000);setTimeout(function(){var u=document.getElementById('li-user');if(u)u.focus();},200);}
+function _expirar(){localStorage.removeItem('zg_sess');_zgTelaSemDados();if(window._zyntraAtualizacaoPendente){window.location.reload();return;}document.getElementById('login-bg').classList.remove('hidden');document.getElementById('li-pass').value='';var e=document.createElement('div');e.style.cssText='position:fixed;top:20px;left:50%;transform:translateX(-50%);background:#1a0c1c;border:1px solid var(--glb);color:var(--ouro);padding:10px 20px;border-radius:8px;font-size:13px;font-weight:600;z-index:10000;box-shadow:0 8px 32px rgba(0,0,0,.5)';e.textContent='🔒 Sessão expirada. Faça login novamente.';document.body.appendChild(e);setTimeout(function(){e.remove();},4000);setTimeout(function(){var u=document.getElementById('li-user');if(u)u.focus();},200);}
 var _wt=null;function _iniciarWatch(){if(_wt)clearInterval(_wt);_wt=setInterval(function(){var raw=localStorage.getItem('zg_sess');if(!raw){_expirar();clearInterval(_wt);return;}try{var s=JSON.parse(raw);if(!s.until||Date.now()>=s.until){_expirar();clearInterval(_wt);}}catch(e){_expirar();clearInterval(_wt);}},60000);}
 function checkSessao(){localStorage.removeItem('zg_sess');var bg=document.getElementById('login-bg');if(bg)bg.classList.remove('hidden');setTimeout(function(){var u=document.getElementById('li-user');if(u)u.focus();_lgLock();},150);return false;}
 
@@ -5099,11 +5076,6 @@ function _migrarUsuarioColab(){
   // vazia (é dado só do dono) — rodar lá recriava o colab e mandava pra nuvem.
   if(_isFuncionario()||DB._papel==='funcionario'||!(_sessaoAtual()||{}).token)return;
   DB.colabMigrado=true;
-  var jaTem=DB.usuarios.length>0;
-  if(!jaTem&&_USERS['colab']){
-    DB.usuarios.push({id:DB.nUsuarios++,nome:'Colaborador',login:'colab',senhaHash:_USERS['colab'],ativo:true,paginas:[]});
-    try{save();}catch(e){}
-  }
 }
 
 // ── ATIVIDADE DO SITE (zyntraglobal.com.br) ──────────────────────────────
@@ -5749,11 +5721,7 @@ function _ppRender(){
 var _torre={res:{},carregando:false,ultima:0,timer:null,sys:null,sysEm:0};
 var TORRE_NS=['ignat.ns.cloudflare.com','walk.ns.cloudflare.com'];
 var TORRE_CF_IP=/^(104\.(1[6-9]|2\d|3[01])|172\.(6[4-9]|7[01])|188\.114|162\.159|141\.101|108\.162|190\.93|197\.234|198\.41)\./;
-var TORRE_PRAZOS_PADRAO=[
-  {id:'dom',nome:'Domínio zyntraglobal.com.br (cobrança na Hostinger)',data:'2027-01-27',valor:'R$ 64,99',onde:'Hostinger → Assinaturas'},
-  {id:'host',nome:'Hospedagem do site (Hostinger)',data:'2027-02-09',valor:'R$ 779,88',onde:'Hostinger → Assinaturas'},
-  {id:'mail',nome:'E-mail da loja — teste grátis vira pago',data:'2027-02-27',valor:'R$ 209,40',onde:'Hostinger → Assinaturas'}
-];
+var TORRE_PRAZOS_PADRAO=[]; // os prazos ficam só nos dados salvos: o código é público
 var TORRE_ACESSOS=[
   {p:'🔴',n:'Hostinger (hPanel)',o:'Site inteiro (arquivos e banco), domínio e e-mails. Quem entra aqui tem a loja toda.',u:'https://hpanel.hostinger.com/'},
   {p:'🔴',n:'Cloudflare',o:'Para onde o site e os e-mails apontam (DNS). Também guarda o robô zyntra-push-relay deste app.',u:'https://dash.cloudflare.com/'},
