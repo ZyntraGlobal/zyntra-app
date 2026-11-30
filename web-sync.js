@@ -90,6 +90,7 @@
   // recebe dados filtrados, e gravar isso por cima estragaria o backup completo.
   // save-data do main.js só grava arquivos locais, não envia nada pro relay.
   var _espelhouLocal = false;
+  var _leituraAntiga = null;
   function _espelharBackupLocal(dados, papel) {
     if (papel !== 'dono') return;
     if (!window.zyntraElectron || typeof window.zyntraElectron.salvar !== 'function') return;
@@ -139,34 +140,61 @@
       const tRemoto = remoto._savedAt || 0;
       const tLocal  = local ? (local._savedAt || 0) : 0;
       const papelMudou = local && local._papel && local._papel !== sess.role;
-      if (tRemoto <= tLocal && !papelMudou) {
-        if (tRemoto === tLocal && typeof _zgBaseGravar === 'function' && !localStorage.getItem('zyntra_gestao_base')) _zgBaseGravar(remoto);
-        if (!_espelhouLocal && tRemoto === tLocal) _espelharBackupLocal(remoto, sess.role);
-        if (paginasMudaram) return true;
-        // Local é mais recente que GitHub — push automático (dados ficaram presos por falha anterior)
-        if (tLocal > tRemoto && typeof _ghSalvarG === 'function' && typeof DB !== 'undefined' && DB && DB.produtos) {
-          console.log('[ZyntraG] Auto-push: local mais recente que GitHub — enviando...');
-          _ghSalvarG();
-        }
-        return false;
+      const pendente = localStorage.getItem('zg_pend') === '1';
+      if (tRemoto === tLocal && !papelMudou) {
+        // Mesma versão: confirma a base e envia o que ficou sem enviar.
+        if (typeof _zgConfirmarBase === 'function') _zgConfirmarBase(remoto);
+        if (!_espelhouLocal && !pendente) _espelharBackupLocal(remoto, sess.role);
+        if (pendente && typeof _zgEnviarPendente === 'function') _zgEnviarPendente(remoto);
+        return paginasMudaram;
       }
+      const base = typeof _zgBaseLer === 'function' ? _zgBaseLer() : null;
+      const tBase = base ? (Number(base._savedAt) || 0) : 0;
+      if (tRemoto < tLocal && !papelMudou) {
+        // A hora daqui veio do servidor: foi só uma leitura atrasada. Não volta nem reenvia.
+        if (tBase === tLocal) { _leituraAntiga = null; return paginasMudaram; }
+        // A hora daqui veio do relógio do computador (arquivo de versões antigas do programa).
+        // Se os dados saíram desta versão ou são iguais a ela, acerta só a hora.
+        const igual = _zgMesmoConteudo(local, remoto);
+        if (igual || (pendente && tBase === tRemoto)) {
+          local._savedAt = tRemoto;
+          localStorage.setItem(CHAVE, JSON.stringify(local));
+          _zgBaseGravar(remoto);
+          if (igual) localStorage.removeItem('zg_pend');
+          window._zgForcarRedesenho = true;
+          return true;
+        }
+        // Origem desconhecida: só troca se o servidor repetir a mesma versão por 30 segundos,
+        // e guarda uma cópia do que estava aqui.
+        const agora = Date.now();
+        if (!_leituraAntiga || _leituraAntiga.t !== tRemoto) { _leituraAntiga = { t: tRemoto, em: agora }; return paginasMudaram; }
+        if (Math.abs(agora - _leituraAntiga.em) < 30000) return paginasMudaram;
+        _zgGuardarNaoEnviado(local);
+        localStorage.removeItem('zg_pend');
+        window._zgForcarRedesenho = true;
+      }
+      _leituraAntiga = null;
 
       const linhas = _diffGestao(local, remoto);
-      // Mudança feita aqui que ainda não chegou no servidor (ex: caiu a internet):
-      // junta com o que veio de lá em vez de jogar fora, e manda de novo.
+      // Mudança feita aqui que ainda não chegou no servidor (ex: caiu a internet): junta com
+      // o que veio de lá. Só junta se a base for a versão de onde estes dados saíram.
       let final = remoto, juntou = false;
-      const base = typeof _zgBaseLer === 'function' ? _zgBaseLer() : null;
-      if (!papelMudou && local && base && localStorage.getItem('zg_pend') === '1' && typeof _zgMesclarDB === 'function') {
-        try { final = _zgMesclarDB(base, local, remoto); juntou = true; } catch(e) { final = remoto; }
+      if (tRemoto > tLocal && !papelMudou && local && pendente && !_zgMesmoConteudo(local, remoto)) {
+        if (tBase && tBase === tLocal) {
+          try { final = _zgMesclarDB(base, local, remoto); juntou = true; } catch(e) { final = remoto; _zgGuardarNaoEnviado(local); }
+        } else {
+          _zgGuardarNaoEnviado(local);
+        }
       }
-      if (papelMudou) { try { localStorage.removeItem('zg_pend'); } catch(e) {} }
-      localStorage.setItem(CHAVE, JSON.stringify(Object.assign({}, final, { _papel: sess.role })));
+      // A base vai primeiro: se o programa fechar no meio, as horas não batem e nada é misturado.
       if (typeof _zgBaseGravar === 'function') _zgBaseGravar(remoto);
-      _espelharBackupLocal(remoto, sess.role);
+      localStorage.setItem(CHAVE, JSON.stringify(Object.assign({}, final, { _papel: sess.role })));
+      if (!juntou) { try { localStorage.removeItem('zg_pend'); } catch(e) {} }
+      // Com mudança ainda não enviada, o arquivo do PC continua guardando essa mudança.
+      if (!juntou) _espelharBackupLocal(remoto, sess.role);
       localStorage.removeItem('zg_lock');
-      if (juntou && typeof DB !== 'undefined' && typeof loadDB === 'function' && typeof _ghSalvarG === 'function') {
-        try { _zgTrocarDB(loadDB()); _ghSalvarG(); } catch(e) {}
-      }
+      // A tela recebe pelo evento (espera o formulário fechar). Depois, a próxima
+      // sincronização envia o que foi juntado.
 
       if (linhas && linhas.length > 0) {
         _notifSync('Zyntra Gestão — ' + linhas.length + ' alteração(ões)', linhas);
