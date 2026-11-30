@@ -5,6 +5,12 @@ on:
     # A cada 15 min. O GitHub pode atrasar alguns minutos, sem problema:
     # cada execução lê o estado completo da planilha.
     - cron: '*/15 * * * *'
+  # O agendamento acima às vezes atrasa horas. O monitor do site é chamado pelo
+  # servidor da Cloudflare a cada 15 min, então esta tarefa roda logo depois dele.
+  # Se o monitor for desligado ou mudar de nome, sobra só o agendamento acima.
+  workflow_run:
+    workflows: ['Monitor do site (avisos no celular)']
+    types: [completed]
   workflow_dispatch: {}    # permite rodar na hora, pelo botão "Run workflow"
 
 # Nunca duas execuções ao mesmo tempo (evita gravar o data.json em dobro)
@@ -14,6 +20,8 @@ concurrency:
 
 jobs:
   sincronizar:
+    # Vindo do monitor, só roda se ele rodou no código principal
+    if: github.event_name != 'workflow_run' || github.event.workflow_run.head_branch == 'main'
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
