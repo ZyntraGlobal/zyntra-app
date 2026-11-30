@@ -726,8 +726,14 @@ function _normUsuario(u){
     senhaEnc:u.senhaEnc||undefined, acessoV2:!!u.acessoV2
   };
 }
+// Deixa os dados sempre no mesmo formato. Sem isso, na hora de juntar, um item igual
+// parecia mudado só por faltar um campo vazio.
+function _zgNormal(d){
+  d.produtos=(d.produtos||[]).map(_normProd);if(!d.mov)d.mov=[];if(!Array.isArray(d.pag))d.pag=[[],[],[],[],[],[],[],[],[],[],[],[]];if(!d.rtu)d.rtu=[];if(!d.chargebacks)d.chargebacks=[];if(!d.cbAvisos)d.cbAvisos=[];if(!d.fornecedores)d.fornecedores=[];if(!d.nForn)d.nForn=1;if(!d.compras)d.compras=[];else d.compras=d.compras.map(_normCompra);if(!d.nCompras)d.nCompras=1;if(!d.pendencias)d.pendencias=[];else d.pendencias=d.pendencias.map(_normPendencia);if(!d.nPendencias)d.nPendencias=1;if(!d.marketplaces)d.marketplaces=[];else d.marketplaces=d.marketplaces.map(_normMkt);if(!d.nMkt)d.nMkt=1;if(!d.saques)d.saques=[];else d.saques=d.saques.map(_normSaque);if(!d.nSaque)d.nSaque=1;if(!d.gateways)d.gateways=[];else d.gateways=d.gateways.map(_normGw);if(!d.nGw)d.nGw=1;if(!d.gwRet)d.gwRet=[];else d.gwRet=d.gwRet.map(_normGwRet);if(!d.nGwRet)d.nGwRet=1;if(!d.investimentos)d.investimentos=[];else d.investimentos=d.investimentos.map(_normInv);if(!d.nInv)d.nInv=1;if(!d.usuarios)d.usuarios=[];else d.usuarios=d.usuarios.map(_normUsuario);if(!d.nUsuarios)d.nUsuarios=1;
+  return d;
+}
 function loadDB(){
-  try{var s=localStorage.getItem('zyntra_gestao_v1');if(s){var d=JSON.parse(s);d.produtos=(d.produtos||[]).map(_normProd);if(!d.mov)d.mov=[];if(!Array.isArray(d.pag))d.pag=[[],[],[],[],[],[],[],[],[],[],[],[]];if(!d.rtu)d.rtu=[];if(!d.chargebacks)d.chargebacks=[];if(!d.cbAvisos)d.cbAvisos=[];if(!d.fornecedores)d.fornecedores=[];if(!d.nForn)d.nForn=1;if(!d.compras)d.compras=[];else d.compras=d.compras.map(_normCompra);if(!d.nCompras)d.nCompras=1;if(!d.pendencias)d.pendencias=[];else d.pendencias=d.pendencias.map(_normPendencia);if(!d.nPendencias)d.nPendencias=1;if(!d.marketplaces)d.marketplaces=[];else d.marketplaces=d.marketplaces.map(_normMkt);if(!d.nMkt)d.nMkt=1;if(!d.saques)d.saques=[];else d.saques=d.saques.map(_normSaque);if(!d.nSaque)d.nSaque=1;if(!d.gateways)d.gateways=[];else d.gateways=d.gateways.map(_normGw);if(!d.nGw)d.nGw=1;if(!d.gwRet)d.gwRet=[];else d.gwRet=d.gwRet.map(_normGwRet);if(!d.nGwRet)d.nGwRet=1;if(!d.investimentos)d.investimentos=[];else d.investimentos=d.investimentos.map(_normInv);if(!d.nInv)d.nInv=1;if(!d.usuarios)d.usuarios=[];else d.usuarios=d.usuarios.map(_normUsuario);if(!d.nUsuarios)d.nUsuarios=1;return d;}}catch(e){}
+  try{var s=localStorage.getItem('zyntra_gestao_v1');if(s)return _zgNormal(JSON.parse(s));}catch(e){}
   // Aparelho sem dados: começa vazio e SEM _savedAt. Assim _zgPodeSalvar() bloqueia o
   // salvamento até os dados chegarem do servidor. Nunca colocar dados reais aqui: o código é público.
   return{
@@ -782,7 +788,7 @@ function _zgPodeSalvar(){
       localStorage.removeItem('zg_pend');
       novo=loadDB();
     }
-    _zgTrocarDB(novo);_calcABC();_zgRedesenhar();
+    _zgTrocarDB(novo);_zgBaseDaTela(_zgBaseLer());_calcABC();_zgRedesenhar();
   }catch(e){}
   _zgTelaSemDados();
   return false;
@@ -917,6 +923,54 @@ var _ZG_BASE='zyntra_gestao_base';
 var _ZG_CONTADOR={mov:'nMov',rtu:'nRtu',fornecedores:'nForn',compras:'nCompras',pendencias:'nPendencias',marketplaces:'nMkt',saques:'nSaque',usuarios:'nUsuarios',gateways:'nGw',gwRet:'nGwRet',investimentos:'nInv'};
 function _zgBaseLer(){try{return JSON.parse(localStorage.getItem(_ZG_BASE)||'null');}catch(e){return null;}}
 function _zgBaseGravar(d){try{if(!d){localStorage.removeItem(_ZG_BASE);return;}var c=Object.assign({},d);delete c._papel;localStorage.setItem(_ZG_BASE,JSON.stringify(c));}catch(e){}}
+// BASE DA TELA: versão do servidor de onde saíram os dados que estão na tela. Fica na
+// memória, junto com o DB: o que está guardado no aparelho pode já ser de outra versão
+// (formulário aberto durante a sincronização, programa fechado à força, arquivo do PC).
+// A hora do DB (_savedAt) é sempre a dessa versão. Se não bater, não dá para saber o que
+// mudou aqui, então os dados não são misturados.
+var _zgBaseTela=null;
+function _zgHora(d){return d?Number(d._savedAt)||0:0;}
+function _zgCopia(d){return JSON.parse(JSON.stringify(d));}
+function _zgBaseDaTela(b){_zgBaseTela=(b&&_zgHora(b)>0&&_zgHora(b)===_zgHora(DB))?_zgCopia(b):null;}
+function _zgMesmoConteudo(a,b){
+  function limpa(d){var o={};Object.keys(d||{}).sort().forEach(function(k){if(k.charAt(0)!=='_')o[k]=d[k];});return o;}
+  try{return _zgIgual(limpa(_zgNormal(_zgCopia(a))),limpa(_zgNormal(_zgCopia(b))));}catch(e){return false;}
+}
+// O servidor confirmou que os dados deste aparelho saíram desta versão: ela é a base certa.
+function _zgConfirmarBase(remoto){
+  var hora=_zgHora(remoto);if(!hora)return;
+  if(_zgHora(_zgBaseLer())!==hora)_zgBaseGravar(remoto);
+  if(_zgHora(DB)===hora&&_zgHora(_zgBaseTela)!==hora)_zgBaseDaTela(remoto);
+}
+// Mudança que não chegou ao servidor (ex: caiu a internet): envia quando a conexão voltar.
+var _zgUltEnvio=0;
+function _zgEnviarPendente(remoto){
+  if(_zgHora(DB)!==_zgHora(remoto)||_zgSalvando)return;
+  var mbg=document.getElementById('mbg');if(mbg&&mbg.classList.contains('open'))return;
+  if(_zgMesmoConteudo(DB,remoto)){try{localStorage.removeItem('zg_pend');}catch(e){}return;}
+  if(_zgUltEnvio&&Math.abs(Date.now()-_zgUltEnvio)<60000)return;
+  _zgUltEnvio=Date.now();
+  _ghSalvarG(_zgBaseTela||{});
+}
+// Guarda o que não deu para enviar com segurança (últimas 3 cópias) e avisa.
+function _zgGuardarNaoEnviado(d){
+  try{
+    var l=JSON.parse(localStorage.getItem('zyntra_gestao_nao_enviado')||'[]');if(!Array.isArray(l))l=[];
+    l.push({quando:Date.now(),dados:d});localStorage.setItem('zyntra_gestao_nao_enviado',JSON.stringify(l.slice(-3)));
+  }catch(e){try{localStorage.setItem('zyntra_gestao_nao_enviado',JSON.stringify([{quando:Date.now(),dados:d}]));}catch(e2){}}
+  try{_notif('⚠️ Confira sua última mudança','Ela pode não ter sido enviada. Confira antes de fazer de novo.','red');}catch(e){}
+  _zgAvisoFixo();
+}
+function _zgAvisoFixo(){
+  try{
+    if(document.getElementById('zg-aviso-conferir'))return;
+    var a=document.createElement('div');a.id='zg-aviso-conferir';
+    a.style.cssText='position:fixed;left:12px;right:12px;top:calc(12px + env(safe-area-inset-top));max-width:560px;margin:0 auto;background:#2a0f1a;border:1px solid #f87171;border-radius:10px;padding:12px 14px;z-index:9500;color:#ece9f3;font-size:13px;line-height:1.4';
+    a.innerHTML='<b>⚠️ Confira sua última mudança</b><br>Ela pode não ter sido enviada, e a tela mostra os dados do servidor. Confira antes de fazer de novo, para não duplicar. Tentamos guardar uma cópia neste aparelho: não limpe os dados dele.<br>';
+    var b=document.createElement('button');b.textContent='Entendi';b.style.cssText='margin-top:8px;padding:6px 14px;border:0;border-radius:8px;background:#f87171;color:#1a0c1c;font-weight:700';
+    b.onclick=function(){a.remove();};a.appendChild(b);document.body.appendChild(a);
+  }catch(e){}
+}
 function _zgIgual(a,b){if(a===b)return true;if(a==null||b==null)return false;try{return JSON.stringify(a)===JSON.stringify(b);}catch(e){return false;}}
 function _zgObj(x){return !!x&&typeof x==='object'&&!Array.isArray(x);}
 function _zgComId(a){return Array.isArray(a)&&a.every(function(x){return _zgObj(x)&&x.id!=null;});}
@@ -979,6 +1033,7 @@ function _zgM3Pos(b,l,r){
 }
 function _zgMesclarDB(base,local,remoto){
   if(!base||!local||!remoto)return local||remoto;
+  base=_zgNormal(_zgCopia(base));local=_zgNormal(_zgCopia(local));remoto=_zgNormal(_zgCopia(remoto));
   var out={},ks={};
   Object.keys(local).concat(Object.keys(remoto)).forEach(function(k){ks[k]=1;});
   var trocasProd={};
@@ -1004,7 +1059,21 @@ function _zgMesclarDB(base,local,remoto){
   return out;
 }
 // Troca o conteúdo do DB sem trocar o objeto (telas abertas continuam apontando pra ele)
-function _zgTrocarDB(novo){Object.keys(DB).forEach(function(k){delete DB[k];});Object.assign(DB,novo);}
+function _zgTrocarDB(novo){
+  // Mantém os mesmos itens na memória: um formulário aberto continua ligado ao item certo
+  Object.keys(novo).forEach(function(k){
+    var v=DB[k],n=novo[k];
+    if(v===n||!Array.isArray(v)||!Array.isArray(n)||!_zgComId(v)||!_zgComId(n))return;
+    var m={};v.forEach(function(x){m[x.id]=x;});
+    novo[k]=n.map(function(x){
+      var y=m[x.id];if(!y||y===x)return x;
+      delete m[x.id];
+      Object.keys(y).forEach(function(q){delete y[q];});
+      return Object.assign(y,x);
+    });
+  });
+  Object.keys(DB).forEach(function(k){delete DB[k];});Object.assign(DB,novo);
+}
 function _zgRedesenhar(){
   try{
     var mbg=document.getElementById('mbg');
@@ -1014,6 +1083,7 @@ function _zgRedesenhar(){
   }catch(e){}
 }
 var _zgSalvando=false,_zgDeNovo=false;
+_zgBaseDaTela(_zgBaseLer());
 window._zgOcupado=function(){return _zgSalvando;};
 function _ghSalvarG(_antes){
   if(!_zgPodeSalvar())return false;
@@ -1031,11 +1101,14 @@ function _ghSalvarG(_antes){
   var _usuarioSessao=_sessaoAtual().user;
   // Outra pessoa entrou enquanto este salvamento estava no ar: não mistura os dados
   function _trocouUsuario(){var u=_sessaoAtual().user;return !_zgDadosProntos()||!!(u&&u!==_usuarioSessao);}
-  var _juntou=0;
+  var _juntou=0,_enviado=null;
   function _enviar(){
-    var base=_zgBaseLer();
-    var corpo={app:'gestao',data:DB,resumo:{titulo:'Zyntra Gestão — atualizado',corpo:_resumoParaPush}};
-    if(base&&typeof base._savedAt==='number')corpo.base=base._savedAt;
+    if(!_zgBaseTela)_zgBaseDaTela(_zgBaseLer());
+    // Sempre manda a hora da versão de onde os dados da tela saíram: o servidor
+    // só aceita se ninguém salvou depois dela.
+    var base=_zgBaseTela,hora=_zgHora(DB);
+    _enviado=_zgCopia(DB);
+    var corpo={app:'gestao',data:_enviado,base:hora,resumo:{titulo:'Zyntra Gestão — atualizado',corpo:_resumoParaPush}};
     return fetch(_PUSH_RELAY_URL+'/save-data',{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+_tokenSessao},body:JSON.stringify(corpo)})
     .then(function(r){return r.json().then(function(j){return{status:r.status,ok:r.ok,j:j};});})
     .then(function(res){
@@ -1043,9 +1116,22 @@ function _ghSalvarG(_antes){
         if(_trocouUsuario())throw new Error('Outra pessoa entrou');
         // Alguém salvou antes: junta o que cada um fez e manda de novo
         _juntou++;
-        var remoto=res.j.data;
-        var mesclado=_zgMesclarDB(base,JSON.parse(JSON.stringify(DB)),remoto);
-        _zgTrocarDB(mesclado);
+        var remoto=res.j.data,papel=DB._papel;
+        if(_zgMesmoConteudo(DB,remoto)){
+          // O servidor já tem tudo isto (ex: salvou, mas a resposta se perdeu)
+          return{status:200,ok:true,j:{ok:true,_savedAt:_zgHora(remoto)},jaEstava:remoto};
+        }
+        if(!base||_zgHora(base)!==hora){
+          // Não dá para saber o que mudou aqui. Misturar podia duplicar ou apagar itens.
+          _zgGuardarNaoEnviado(_zgCopia(DB));
+          var novo=_zgNormal(_zgCopia(remoto));if(papel)novo._papel=papel;
+          _zgTrocarDB(novo);_zgBaseDaTela(remoto);_zgBaseGravar(remoto);
+          try{localStorage.setItem('zyntra_gestao_v1',JSON.stringify(DB));localStorage.removeItem('zg_pend');}catch(e){}
+          _zgDeNovo=false;_zgRedesenhar();
+          throw new Error('Confira sua última mudança');
+        }
+        _zgTrocarDB(_zgMesclarDB(base,DB,remoto));
+        _zgBaseDaTela(remoto);
         _zgBaseGravar(remoto);
         try{localStorage.setItem('zyntra_gestao_v1',JSON.stringify(DB));}catch(e){}
         return _enviar();
@@ -1058,10 +1144,13 @@ function _ghSalvarG(_antes){
       if(res.status===401){try{_expirar();}catch(e){}throw new Error('Sessão expirada');}
       if(!res.ok||!res.j||!res.j.ok)throw new Error((res.j&&res.j.error)||('HTTP_'+res.status));
       if(_trocouUsuario())return; // já chegou no servidor; os dados da tela são de outra pessoa
+      // A base é o que foi enviado. O que a pessoa mudou durante o envio ainda é só daqui.
+      _enviado._savedAt=res.j._savedAt;
       DB._savedAt=res.j._savedAt;
+      _zgBaseDaTela(res.jaEstava||_enviado);
+      _zgBaseGravar(_zgBaseTela);
       try{localStorage.setItem('zyntra_gestao_v1',JSON.stringify(DB));}catch(e){}
-      _zgBaseGravar(JSON.parse(JSON.stringify(DB)));
-      try{localStorage.removeItem('zg_pend');}catch(e){}
+      if(!_zgDeNovo){try{localStorage.removeItem('zg_pend');}catch(e){}}
       if(_juntou)_zgRedesenhar();
       var ts=new Date().toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'});
       if(el){el.textContent='✅ Salvo '+ts;el.style.color='var(--grn)';el.style.background='rgba(52,211,153,.15)';el.style.borderColor='rgba(52,211,153,.3)';}
@@ -1091,8 +1180,11 @@ function save(){
   // notificação nunca detecta o que mudou (sempre cai no fallback genérico).
   var _antes=null;
   try{_antes=JSON.parse(localStorage.getItem('zyntra_gestao_v1'));}catch(e){}
+  try{localStorage.setItem('zg_pend','1');}catch(e){} // antes de gravar: se fechar no meio, envia depois
   // Persiste os dados no localStorage imediatamente (sem avançar _savedAt)
   // _savedAt só avança após o PUT no GitHub ser confirmado (evita phantom timestamp)
+  // A base guardada no aparelho acompanha a da tela (ela pode ter avançado com o formulário aberto)
+  if(_zgBaseTela&&_zgHora(_zgBaseTela)===_zgHora(DB)&&_zgHora(_zgBaseLer())!==_zgHora(DB))_zgBaseGravar(_zgBaseTela);
   try{localStorage.setItem('zyntra_gestao_v1',JSON.stringify(DB));}catch(e){}
   // No Electron, o relay (abaixo) continua sendo a fonte real — o app nativo antes
   // salvava só localmente/direto no GitHub com token embutido no código, sem nunca
@@ -4894,7 +4986,7 @@ function _atualizarTelaComDadosNovos(){
     var papelMudouTela=novo._papel&&DB&&DB._papel&&novo._papel!==DB._papel;
     var forcar=!!window._zgForcarRedesenho;window._zgForcarRedesenho=false;
     if(!forcar&&!papelMudouTela&&DB&&DB._savedAt&&novo._savedAt&&novo._savedAt<=DB._savedAt)return;
-    DB=novo;
+    DB=novo;_zgBaseDaTela(_zgBaseLer());
     if(typeof badges==='function')badges();
     // Trocou de papel: a página atual pode não fazer sentido pro papel novo (ex:
     // "Início" é a tela do funcionário — não existe pro dono). Manda pra tela
@@ -5041,7 +5133,7 @@ async function doLogin(){
       // Outra pessoa entrando neste aparelho: o que ficou pendente/guardado da anterior não vale pra ela
       // (e os dados guardados da pessoa anterior também saem, pra ninguém ver o que não pode)
       try{var _ant=localStorage.getItem('zg_ult_user'),_papelCache=null;try{_papelCache=(JSON.parse(localStorage.getItem('zyntra_gestao_v1')||'{}')||{})._papel||null;}catch(e){}
-      if((_ant&&_ant!==user)||(!_ant&&_papelCache&&_papelCache!==res.role)){localStorage.removeItem('zg_pend');localStorage.removeItem('zyntra_gestao_base');localStorage.removeItem('zyntra_gestao_v1');_zgTrocarDB(loadDB());}localStorage.setItem('zg_ult_user',user);}catch(e){}
+      if((_ant&&_ant!==user)||(!_ant&&_papelCache&&_papelCache!==res.role)){_zgBaseTela=null;localStorage.removeItem('zyntra_gestao_nao_enviado');localStorage.removeItem('zg_pend');localStorage.removeItem('zyntra_gestao_base');localStorage.removeItem('zyntra_gestao_v1');_zgTrocarDB(loadDB());}localStorage.setItem('zg_ult_user',user);}catch(e){}
       localStorage.setItem('zg_sess',JSON.stringify({user:user,role:res.role,paginas:res.paginas||[],nome:res.nome,token:res.token,until:Date.now()+4*60*60*1000}));
       try{badges();}catch(e){}
       // Primeira carga de dados ANTES de esconder a tela de login — evita
