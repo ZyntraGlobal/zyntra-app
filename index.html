@@ -3130,6 +3130,9 @@ function _blingAplicarStatus(c,st){
   save();badges();_blingRedesenhar();
 }
 function _classePlat(p){return {'Amazon':'amazon','Shopee':'shopee','Mercado Livre':'ml','TikTok Shop':'tiktok','Site Zyntra':'site'}[p]||'';}
+// O servidor escreve isto na observação quando não dá para ter certeza da taxa da Shopee
+var _TAXA_CONFERIR=' · CONFERIR TAXA NA SHOPEE';
+function _taxaConferir(c){return c.status!=='Cancelado'&&String(c.obs||'').indexOf('CONFERIR TAXA NA SHOPEE')>=0;}
 function _renderBlingPedidos(){
   var todosPlats=(DB.compras||[]).filter(function(c){return _ehBling(c)&&_blingNoMes(c);});
   // contagem por plataforma dentro do status escolhido
@@ -3166,9 +3169,10 @@ function _renderBlingPedidos(){
       var stOpts=COMPRA_STATUS.map(function(st){return '<option value="'+st+'"'+(c.status===st?' selected':'')+'>'+_BLING_STATUS_LABEL[st]+'</option>';}).join('');
       h+='<div class="zrow'+(c.status==='Cancelado'?' canc':'')+'">';
       h+='<div class="c-ped"><span class="plat '+_classePlat(c.plataforma)+'">'+_escH(c.plataforma==='Site Zyntra'?'Site':(c.plataforma||'Outro'))+'</span><span class="num">#'+_escH(c.blingPedidoNum||c.blingPedidoId)+'</span></div>';
-      h+='<div class="c-prod"><div class="nome" title="'+_escH(c.produto)+'">'+(c.qtd>1?'<b class="qtd">'+c.qtd+'×</b> ':'')+_escH(c.produto)+'</div></div>';
+      h+='<div class="c-prod"><div class="nome" title="'+_escH(c.produto)+'">'+(c.qtd>1?'<b class="qtd">'+c.qtd+'×</b> ':'')+_escH(c.produto)+'</div>'+(_taxaConferir(c)?'<div style="margin-top:4px;font-size:11px;font-weight:700;color:var(--amb)">⚠️ Confira a renda na Shopee</div>':'')+'</div>';
       h+='<div class="c-val r"><i>Venda</i>'+R(c.precoVenda)+'</div>';
-      h+='<div class="c-val r tx"><i>Taxa</i>'+(c.taxaUnit?'−'+R(c.taxaUnit):'—')+'</div>';
+      // Taxa negativa pode estar certa: cupom pago pela Shopee maior que as taxas
+      h+='<div class="c-val r tx"><i>Taxa</i>'+(c.taxaUnit?(c.taxaUnit<0?'+':'−')+R(Math.abs(c.taxaUnit)):'—')+'</div>';
       h+='<div class="c-custo">'+(semCusto
         ?'<div class="custo"><input id="bc-'+c.id+'" type="text" inputmode="decimal" autocomplete="off" placeholder="Custo R$" onkeydown="if(event.key===\'Enter\')blingSalvarCusto('+c.id+')"><button onclick="blingSalvarCusto('+c.id+')" title="Salvar custo">✓</button></div>'
         :'<span class="custook" onclick="editCompra('+c.id+')" title="Editar"><i class="lb">Custo </i>'+R(c.valorCompra)+' <span class="ed">✏️</span></span>')+'</div>';
@@ -3561,6 +3565,8 @@ function editCompra(id){
     if(!dados.produto){alert('Informe o nome do produto.');return;}
     if(!dados.custoInformado){alert('Informe o valor unitário do fornecedor (pode ser 0).');return;}
     if(!dados.dataCompra){alert('Informe a data que vai comprar.');return;}
+    // Corrigiu a taxa à mão: o aviso de conferir some
+    if(dados.taxaUnit!==(Number(c.taxaUnit)||0))dados.obs=dados.obs.replace(_TAXA_CONFERIR,'');
     Object.assign(c,dados);
     c.valorSugerido=false;
     save();badges();fecharM();pCompras();
