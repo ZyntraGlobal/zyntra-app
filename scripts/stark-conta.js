@@ -120,11 +120,14 @@ async function main() {
     conta = await lerStark();
   } catch (e) {
     // Não derruba o app: registra o erro pra aparecer na aba e sai
-    console.error('Erro ao consultar a Stark:', (e && (e.errors ? JSON.stringify(e.errors) : e.message)) || e);
+    // Só o código do erro: a mensagem da Stark pode trazer dados da conta (registro público)
+    const cod = e && Array.isArray(e.errors) ? e.errors.map(x => x && x.code).filter(Boolean).join(', ') : (e && e.name);
+    console.error('Erro ao consultar a Stark:', cod || 'sem código');
     process.exitCode = 1;
     return;
   }
-  console.log('Saldo:', conta.saldo, '| A receber (líquido):', conta.aReceberLiquido, '| parcelas:', conta.qtdParcelas);
+  // Nunca escrever valores aqui: o repositório é público e o registro também
+  console.log('Stark consultada com sucesso.');
 
   for (let tentativa = 1; tentativa <= 3; tentativa++) {
     const { json: dados, sha } = await ghGetJSON('data.json');

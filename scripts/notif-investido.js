@@ -137,7 +137,7 @@ async function main() {
     }
   }
   if (okCount > 0) {
-    console.log('Push enviado com sucesso (' + okCount + '/' + subs.length + ' aparelhos):', titulo);
+    console.log('Push enviado com sucesso (' + okCount + '/' + subs.length + ' aparelhos).'); // sem o título: ele pode ter valores e o registro é público
     await ghPutJSON(STATE_FILE, { dia: hoje, enviados: passados }, stateSha, 'Atualiza estado da notificacao').catch(e => console.log('Aviso: falha ao salvar estado:', e.message));
   } else {
     process.exitCode = 1;
