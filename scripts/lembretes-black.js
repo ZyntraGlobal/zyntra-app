@@ -76,10 +76,13 @@ async function conferirSite(tipo) {
     if (inicio.status === 200 && novo && !antigo) return { titulo: '✅ Site trocou para a Black Respawn', corpo: 'Banner Respawn no ar no computador e no celular. Prorrogação até 03/12 23h59.' };
     return { titulo: '⚠️ Site NÃO trocou para a Black Respawn', corpo: 'Banner novo: ' + (novo ? 'sim' : 'não') + ' · antigo ainda aparece: ' + (antigo ? 'sim' : 'não') + ' · página ' + inicio.status + '. Peça para o Claude ver (snippet 43).' };
   }
-  const sobrou = ['black-friday-2026', 'black-respawn', 'black-prorrogacao', 'zx-black', 'Botao Black Friday do menu'].filter(t => inicio.html.includes(t));
-  const cat = await fetch('https://zyntraglobal.com.br/categoria-produto/black-zyntra/', { redirect: 'manual' }).then(r => r.status).catch(() => 0);
-  if (inicio.status === 200 && sobrou.length === 0) return { titulo: '✅ Black retirada do site', corpo: 'Banner, botão, selo e faixa saíram. Categoria Black: ' + (cat === 404 || cat === 301 || cat === 302 ? 'apagada' : 'resposta ' + cat) + '. Preços voltaram ao normal.' };
-  return { titulo: '⚠️ A Black não saiu toda do site', corpo: 'Ainda aparece: ' + (sobrou.join(', ') || '—') + ' · página ' + inicio.status + '. Peça para o Claude ver (snippet 44).' };
+  // 04/12: a Black vira Natal Zyntra (snippet 108), com os mesmos produtos e promoções.
+  const natal = inicio.html.includes('natal-zyntra-desktop') && inicio.html.includes('natal-zyntra-mobile') && inicio.html.includes('id="zy-natal"');
+  const sobrou = ['black-respawn', 'black-friday-2026', 'Black Zyntra', '>Black Friday<'].filter(t => inicio.html.includes(t));
+  const cat = await baixar('https://zyntraglobal.com.br/categoria-produto/black-zyntra/').catch(() => ({ status: 0, html: '' }));
+  const catNatal = cat.status === 200 && cat.html.includes('Natal Zyntra');
+  if (inicio.status === 200 && natal && sobrou.length === 0 && catNatal) return { titulo: '🎁 Site trocou para o Natal Zyntra', corpo: 'Banner, botão vermelho, selo e faixa de Natal no ar. Mesmos produtos e promoções, até 25/12.' };
+  return { titulo: '⚠️ O Natal não entrou certo no site', corpo: 'Banner do Natal: ' + (natal ? 'sim' : 'não') + ' · ainda aparece: ' + (sobrou.join(', ') || '—') + ' · página do Natal: ' + (catNatal ? 'ok' : 'resposta ' + cat.status) + '. Peça para o Claude ver (snippet 108).' };
 }
 
 async function main() {
