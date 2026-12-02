@@ -888,6 +888,8 @@ function _zmCampos(sp,a,x){
     if(k.charAt(0)==='_'||k==='id')return;
     var c=(sp.campos&&sp.campos[k])||[k,''];
     if(c[1]==='ign')return;
+    // Campo vazio e campo que não existia são a mesma coisa (não é mudança)
+    if(_zmVazio(a[k])&&_zmVazio(x[k]))return;
     if(JSON.stringify(a[k])===JSON.stringify(x[k]))return;
     if(c[1]==='oculto'){d.push(c[0]+' mudou');return;}
     if(c[1]==='estrela'){d.push(x[k]?'⭐ marcada':'estrela desmarcada');return;}
@@ -895,6 +897,7 @@ function _zmCampos(sp,a,x){
   });
   return d;
 }
+function _zmVazio(v){return v===undefined||v===null||v==='';}
 function _zmTit(sp,x){var t='';try{t=sp.titulo(x);}catch(e){}return _zmTxt(t||('#'+(x&&x.id)),70);}
 // Cada item é achado pelo id (ou pela chave da regra, quando a lista não tem id).
 function _zmLista(L,sp,ant,dep){
