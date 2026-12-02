@@ -675,7 +675,8 @@ function _normCompra(c){
     sku:c.sku||'', origem:c.origem||'', valorSugerido:!!c.valorSugerido,
     // Custo digitado de propósito, mesmo que seja 0 (ex: brinde, já tinha no estoque)
     custoInformado:!!c.custoInformado,
-    blingPedidoId:c.blingPedidoId||null, blingPedidoNum:c.blingPedidoNum||null, blingLojaId:c.blingLojaId||'', blingImportadoEm:c.blingImportadoEm||0
+    blingPedidoId:c.blingPedidoId||null, blingPedidoNum:c.blingPedidoNum||null, blingLojaId:c.blingLojaId||'', blingImportadoEm:c.blingImportadoEm||0,
+    blingNumLoja:c.blingNumLoja||''
   };
 }
 function _normPendencia(p){
@@ -855,63 +856,155 @@ function _pushSWNotif(titulo, corpo){
     reg.showNotification(titulo,{body:corpo,icon:'icon-192.png',badge:'icon-192.png',tag:'zyntra-save',vibrate:[200,100,200]});
   }).catch(function(){});
 }
-function _resumoSalvo(antes, depois){
+// ── O QUE MUDOU (avisos) ────────────────────────────────
+// Compara duas versões dos dados e descreve cada mudança: parte, item, campo, antes → depois.
+// Usado no aviso de quem salvou, no aviso que vai para os outros aparelhos e no aviso de
+// quem recebe a mudança. O aviso aparece até na tela bloqueada: senhas, logins, cofre,
+// nomes de clientes e textos longos nunca aparecem, só "mudou".
+var _ZM_MESES=['Jan','Fev','Mar','Abr','Mai','Jun','Jul','Ago','Set','Out','Nov','Dez'];
+function _zmR(v){return 'R$ '+Number(v||0).toFixed(2).replace('.',',').replace(/\B(?=(\d{3})+(?!\d))/g,'.');}
+function _zmTxt(v,max){var s=String(v==null?'':v).replace(/\s+/g,' ').trim();max=max||40;return s.length>max?s.slice(0,max-1)+'…':s;}
+function _zmVal(t,v){
+  if(t==='R')return _zmR(v);
+  if(v===undefined||v===null||v==='')return '(vazio)';
+  if(t==='%')return Number(v||0).toFixed(1).replace('.',',')+'%';
+  if(t==='mes')return _ZM_MESES[(Number(v)||1)-1]||String(v);
+  if(t==='sn'||typeof v==='boolean')return v?'Sim':'Não';
+  if(Array.isArray(v))return v.length+' item(ns)';
+  if(typeof v==='object')return 'alterado';
+  var s=String(v);
+  if(/^\d{4}-\d{2}-\d{2}/.test(s))s=s.slice(8,10)+'/'+s.slice(5,7)+'/'+s.slice(0,4);
+  return _zmTxt(s);
+}
+// campos: {chave:['Nome na tela','tipo']}. Tipos: R (dinheiro), % , mes, sn (sim/não),
+// estrela, oculto (só "mudou", sem o valor), ign (não aparece). Campo que não está na lista aparece
+// com o próprio nome; o que começa com "_" nunca aparece.
+function _zmCampos(sp,a,x){
+  var d=[],ks={},k,ord=Object.keys(sp.campos||{});
+  for(k in a)ks[k]=1;
+  for(k in x)ks[k]=1;
+  // primeiro na ordem da lista de campos, depois os outros
+  ord.filter(function(k){return ks[k];}).concat(Object.keys(ks).sort().filter(function(k){return ord.indexOf(k)<0;})).forEach(function(k){
+    if(k.charAt(0)==='_'||k==='id')return;
+    var c=(sp.campos&&sp.campos[k])||[k,''];
+    if(c[1]==='ign')return;
+    if(JSON.stringify(a[k])===JSON.stringify(x[k]))return;
+    if(c[1]==='oculto'){d.push(c[0]+' mudou');return;}
+    if(c[1]==='estrela'){d.push(x[k]?'⭐ marcada':'estrela desmarcada');return;}
+    d.push(c[0]+': '+_zmVal(c[1],a[k])+' → '+_zmVal(c[1],x[k]));
+  });
+  return d;
+}
+function _zmTit(sp,x){var t='';try{t=sp.titulo(x);}catch(e){}return _zmTxt(t||('#'+(x&&x.id)),70);}
+// Cada item é achado pelo id (ou pela chave da regra, quando a lista não tem id).
+function _zmLista(L,sp,ant,dep){
+  ant=Array.isArray(ant)?ant:[];dep=Array.isArray(dep)?dep:[];
+  var ch=sp.chave||function(x){return x.id;};
+  var cv=function(x){var v=null;try{v=x?ch(x):null;}catch(e){}return v==null||v===''?null:String(v);};
+  var m={},ids={},exc=sp.f?' excluída':' excluído';
+  ant.forEach(function(x){var c=cv(x);if(c!=null)m[c]=x;});
+  dep.forEach(function(x){
+    var c=cv(x);
+    if(c==null)return;
+    ids[c]=1;
+    var a=m[c];
+    if(!a){L.push('➕ '+sp.nome+': '+_zmTit(sp,x)+(sp.extra?' · '+sp.extra(x):''));return;}
+    var d=_zmCampos(sp,a,x);
+    if(d.length)L.push((sp.ico||'✏️')+' '+sp.nome+' '+_zmTit(sp,x)+': '+d.join(' · '));
+  });
+  ant.forEach(function(x){var c=cv(x);if(c!=null&&!ids[c])L.push('🗑️ '+sp.nome+exc+': '+_zmTit(sp,x));});
+}
+// cfg: {listas:{chave:spec}, meses:{chave:spec} (12 listas por mês, sem id),
+//       objetos:{chave:'linha fixa'}, ign:{chave:1}}
+function _zmMudancas(antes,depois,cfg){
   var L=[];
-  var R=function(v){return 'R$ '+Number(v||0).toFixed(2).replace('.',',');};
-  var MESES=['Jan','Fev','Mar','Abr','Mai','Jun','Jul','Ago','Set','Out','Nov','Dez'];
-  // RTU — mostra categoria e mês, não só nome e valor
-  var mA={}; (antes.rtu||[]).forEach(function(r){mA[r.id]=r;});
-  var novIds=new Set((depois.rtu||[]).map(function(r){return r.id;}));
-  (depois.rtu||[]).forEach(function(r){
-    var ctx=(r.cat||'')+(r.mes?' · '+MESES[r.mes-1]:'');
-    if(!mA[r.id])L.push('➕ RTU: '+r.produto+' ('+ctx+') · '+R(r.valor));
-    else if(mA[r.id].valor!==r.valor)L.push('✏️ RTU '+r.produto+' ('+ctx+'): '+R(mA[r.id].valor)+' → '+R(r.valor));
-  });
-  (antes.rtu||[]).forEach(function(r){if(!novIds.has(r.id))L.push('🗑️ RTU removido: '+r.produto+' ('+(r.cat||'')+') · '+R(r.valor));});
-  // Pagamentos — mostra categoria e forma, não só descrição e valor
-  for(var m=0;m<12;m++){
-    var ant=(antes.pag&&antes.pag[m])||[];
-    var nov=(depois.pag&&depois.pag[m])||[];
-    for(var i=ant.length;i<nov.length;i++)L.push('➕ Pgto '+MESES[m]+': '+nov[i].desc+' ('+(nov[i].cat||'')+(nov[i].forma?' · '+nov[i].forma:'')+') · '+R(nov[i].valor));
-    for(var j=0;j<Math.min(ant.length,nov.length);j++){
-      if(ant[j]&&nov[j]&&ant[j].status!==nov[j].status)
-        L.push((nov[j].status==='Pago'?'💳':'✏️')+' '+(nov[j].desc||ant[j].desc)+' ('+MESES[m]+' · '+(nov[j].cat||'')+'): '+ant[j].status+' → '+nov[j].status);
+  if(!antes||!depois||typeof antes!=='object'||typeof depois!=='object')return L;
+  var ks={},k;
+  for(k in antes)ks[k]=1;
+  for(k in depois)ks[k]=1;
+  var feitos={};
+  Object.keys(cfg.listas||{}).forEach(function(k){feitos[k]=1;if(JSON.stringify(antes[k])!==JSON.stringify(depois[k]))_zmLista(L,cfg.listas[k],antes[k],depois[k]);});
+  Object.keys(cfg.meses||{}).forEach(function(k){
+    feitos[k]=1;
+    if(JSON.stringify(antes[k])===JSON.stringify(depois[k]))return;
+    var sp=cfg.meses[k];
+    for(var m=0;m<12;m++){
+      var a=(antes[k]&&antes[k][m])||[],n=(depois[k]&&depois[k][m])||[],nm=sp.nome+' '+_ZM_MESES[m];
+      for(var i=0;i<Math.max(a.length,n.length);i++){
+        if(!a[i]&&n[i])L.push('➕ '+nm+': '+_zmTit(sp,n[i])+(sp.extra?' · '+sp.extra(n[i]):''));
+        else if(a[i]&&!n[i])L.push('🗑️ '+nm+(sp.f?' excluída':' excluído')+': '+_zmTit(sp,a[i]));
+        else if(a[i]&&n[i]){var d=_zmCampos(sp,a[i],n[i]);if(d.length)L.push((sp.ico||'✏️')+' '+nm+' '+_zmTit(sp,n[i])+': '+d.join(' · '));}
+      }
     }
-  }
-  // Estoque — mostra categoria e quantidade resultante, não só a variação
-  var mAP={}; (antes.produtos||[]).forEach(function(p){mAP[p.id]=p;});
-  var idsDP=new Set((depois.produtos||[]).map(function(p){return p.id;}));
-  (depois.produtos||[]).forEach(function(p){
-    var a=mAP[p.id];
-    if(!a)L.push('➕ Produto: '+p.nome+' ('+(p.cat||'')+') · qtd '+p.qty);
-    else if(a.qty!==p.qty){var d=p.qty-a.qty;L.push('📦 '+p.nome+' ('+(p.cat||'')+'): '+(d>0?'+':'')+d+' → total '+p.qty+(p.qty<=p.min?' ⚠️':''));}
   });
-  (antes.produtos||[]).forEach(function(p){if(!idsDP.has(p.id))L.push('🗑️ Produto removido: '+p.nome+' ('+(p.cat||'')+')');});
-  // Diff genérico por id, usado pelas listas abaixo (fornecedores, compras,
-  // pendências, marketplaces, saques, movimentações) — mesmo padrão do RTU acima.
-  // ctxFn é opcional: texto extra entre parênteses (categoria/valor/fornecedor etc),
-  // pra dar contexto completo e não só o nome do item.
-  function _diffLista(ant,dep,label,nomeFn,statusFn,ctxFn){
-    var m={}; (ant||[]).forEach(function(x){m[x.id]=x;});
-    var ids=new Set((dep||[]).map(function(x){return x.id;}));
-    var ctx=function(x){var c=ctxFn?ctxFn(x):'';return c?' ('+c+')':'';};
-    (dep||[]).forEach(function(x){
-      if(!m[x.id])L.push('➕ '+label+': '+nomeFn(x)+ctx(x));
-      else if(statusFn&&statusFn(m[x.id])!==statusFn(x))L.push('✏️ '+label+' '+nomeFn(x)+ctx(x)+': '+statusFn(m[x.id])+' → '+statusFn(x));
-    });
-    (ant||[]).forEach(function(x){if(!ids.has(x.id))L.push('🗑️ '+label+' removido: '+nomeFn(x)+ctx(x));});
-  }
-  _diffLista(antes.fornecedores,depois.fornecedores,'Fornecedor',function(x){return x.nome;},null,function(x){return x.marcas||'';});
-  _diffLista(antes.compras,depois.compras,'Compra',function(x){return x.produto;},function(x){return x.status;},function(x){return R(x.valorCompra)+(x.fornecedor?' · '+x.fornecedor:'');});
-  _diffLista(antes.pendencias,depois.pendencias,'Pendência',function(x){return x.titulo;},function(x){return x.status;},function(x){return x.categoria||'';});
-  _diffLista(antes.marketplaces,depois.marketplaces,'Marketplace',function(x){return x.plataforma;},function(x){return R(x.saldo);});
-  _diffLista(antes.gateways,depois.gateways,'Gateway',function(x){return x.gateway;},function(x){return R(x.disponivel);});
-  _diffLista(antes.gwRet,depois.gwRet,'Retenção',function(x){return x.gateway+' · '+R(x.valor)+' D+'+x.dias;});
-  _diffLista(antes.investimentos,depois.investimentos,'Investimento',function(x){return x.descricao||x.tipo;},function(x){return R(x.valorAtual);},function(x){return x.conta||'';});
-  _diffLista(antes.saques,depois.saques,'Saque',function(x){return x.plataforma+' · '+R(x.valor);},function(x){return x.status;});
-  _diffLista(antes.mov,depois.mov,'Movimentação',function(x){return (x.prodNome||'')+' ('+x.tipo+' '+x.qty+')';});
-  if(!L.length)L.push('Dados sincronizados com sucesso');
-  return L.slice(0,5).join('\n')+(L.length>5?'\n…+'+(L.length-5)+' mais':'');
+  Object.keys(ks).sort().forEach(function(k){
+    if(feitos[k]||k.charAt(0)==='_'||(cfg.ign&&cfg.ign[k]))return;
+    if(JSON.stringify(antes[k])===JSON.stringify(depois[k]))return;
+    L.push((cfg.objetos&&cfg.objetos[k])||('⚙️ '+k+' alterado'));
+  });
+  return L;
+}
+// Texto do aviso: as primeiras linhas e quantas faltam.
+function _zmTexto(L,max){max=max||6;if(!L.length)return 'Salvo. Nenhum dado mudou.';return L.slice(0,max).join('\n')+(L.length>max?'\n…+'+(L.length-max)+' mais':'');}
+function _zmTitulo(sistema,L){return sistema+' — '+(L.length?L.length+(L.length===1?' alteração':' alterações'):'salvo');}
+function _zmEsc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
+var _ZM_CFG={
+  listas:{
+    produtos:{nome:'Produto',ico:'📦',titulo:function(x){return x.nome;},extra:function(x){return 'estoque '+x.qty;},campos:{
+      nome:['Nome'],cat:['Categoria'],cmv:['CMV','R'],cod:['Código'],fornecedor:['Fornecedor'],leadTime:['Prazo de entrega'],
+      min:['Estoque mínimo'],ncm:['NCM'],preco:['Preço','R'],qty:['Estoque'],vendas30:['Vendas em 30 dias']}},
+    mov:{nome:'Movimentação',f:1,ico:'🔁',titulo:function(x){return (x.prodNome||'')+' ('+(x.tipo||'')+' '+(x.qty||0)+')';},campos:{
+      data:['Data'],obs:['Observação','oculto'],prodId:['Produto','ign'],prodNome:['Produto'],qty:['Quantidade'],tipo:['Tipo']}},
+    rtu:{nome:'RTU',titulo:function(x){return x.produto;},extra:function(x){return _zmR(x.valor);},campos:{
+      ano:['Ano'],cat:['Categoria'],data:['Data'],impEst:['Imposto estadual','R'],impFed:['Imposto federal','R'],mes:['Mês','mes'],
+      obs:['Observação','oculto'],produto:['Produto'],totalImp:['Total de impostos','R'],totalPagar:['Total a pagar','R'],valor:['Valor','R']}},
+    fornecedores:{nome:'Fornecedor',ico:'🏭',titulo:function(x){return x.apelido||x.nome;},campos:{
+      apelido:['Apelido'],ativo:['Ativo','sn'],cadAprovData:['Data de aprovação'],cadData:['Data do cadastro'],cadStatus:['Cadastro'],
+      cat:['Categoria'],cnpj:['CNPJ','oculto'],contato:['Contato','oculto'],email:['E-mail','oculto'],login:['Login','oculto'],
+      marcas:['Marcas'],nome:['Nome'],obs:['Observação','oculto'],portal:['Portal','oculto'],senhaEnc:['Senha','oculto'],
+      site:['Site','oculto'],telefone:['Telefone','oculto']}},
+    compras:{nome:'Compra',f:1,ico:'🛒',titulo:function(x){return _zmTxt(x.produto,32)+(x.blingPedidoNum?' · pedido '+x.blingPedidoNum:'');},
+      extra:function(x){return (x.plataforma||'')+' · '+(x.status||'');},campos:{
+      blingImportadoEm:['','ign'],blingLojaId:['','ign'],blingPedidoId:['','ign'],blingPedidoNum:['Pedido'],blingNumLoja:['Número na loja','oculto'],
+      status:['Status'],produto:['Produto'],qtd:['Quantidade'],precoVenda:['Venda','R'],valorCompra:['Custo','R'],taxaUnit:['Taxa','R'],
+      freteUnit:['Frete','R'],impostoPct:['Imposto %','%'],fornecedor:['Fornecedor'],dataCompra:['Data da compra'],plataforma:['Plataforma'],
+      cat:['Categoria'],data:['Data'],sku:['SKU'],origem:['Origem'],valorSugerido:['Valor sugerido','R'],custoInformado:['','ign'],obs:['Observação','oculto']}},
+    pendencias:{nome:'Pendência',f:1,ico:'📌',titulo:function(x){return x.titulo;},extra:function(x){return (x.prioridade||'')+(x.prazo?' · prazo '+_zmVal('',x.prazo):'');},campos:{
+      titulo:['Título'],prioridade:['Prioridade'],status:['Status'],prazo:['Prazo'],categoria:['Categoria'],responsavel:['Responsável'],
+      plataforma:['Plataforma'],valor:['Valor','R'],data:['Data'],descricao:['Descrição','oculto']}},
+    marketplaces:{nome:'Marketplace',ico:'🏪',titulo:function(x){return x.plataforma;},campos:{
+      atualizadoEm:['','ign'],obs:['Observação','oculto'],plataforma:['Plataforma'],saldo:['Saldo','R']}},
+    saques:{nome:'Saque',ico:'💸',titulo:function(x){return (x.plataforma||'')+' · '+_zmR(x.valor);},campos:{
+      data:['Data'],dataCaiu:['Caiu em'],plataforma:['Plataforma'],status:['Status'],valor:['Valor','R']}},
+    gateways:{nome:'Gateway',ico:'💳',titulo:function(x){return x.gateway;},campos:{
+      atualizadoEm:['','ign'],disponivel:['Disponível','R'],gateway:['Gateway'],obs:['Observação','oculto']}},
+    gwRet:{nome:'Retenção',f:1,ico:'⏳',titulo:function(x){return (x.gateway||'')+' · '+_zmR(x.valor);},campos:{
+      data:['Data'],dias:['Dias'],gateway:['Gateway'],motivo:['Motivo','oculto'],valor:['Valor','R']}},
+    investimentos:{nome:'Investimento',ico:'📈',titulo:function(x){return x.descricao||x.tipo;},campos:{
+      atualizadoEm:['','ign'],conta:['Conta'],dataAplicacao:['Data da aplicação'],descricao:['Descrição'],liquidez:['Liquidez'],
+      obs:['Observação','oculto'],taxa:['Taxa'],tipo:['Tipo'],valorAplicado:['Valor aplicado','R'],valorAtual:['Valor atual','R'],vencimento:['Vencimento']}},
+    chargebacks:{nome:'Chargeback',ico:'⚠️',chave:function(x){return x.processo||x.pedido;},titulo:function(x){return 'pedido '+String(x.pedido||'').replace(/^Pedido\s*#?/i,'');},campos:{
+      status:['Status'],prazo:['Prazo'],defesaEnviada:['Defesa enviada'],valor:['Valor','R'],recebido:['Recebido'],dataVenda:['Data da venda'],
+      pedido:['Pedido'],tratativa:['Tratativa','oculto'],historico:['Histórico','oculto'],motivo:['Motivo','oculto'],obs:['Observação','oculto'],
+      cliente:['Cliente','oculto'],processo:['Processo','oculto'],atualizadoEm:['','ign'],criadoEm:['','ign'],origem:['','ign'],planilha:['','ign']}},
+    usuarios:{nome:'Usuário',ico:'👤',titulo:function(x){return x.nome||x.login;},campos:{
+      acessoV2:['Acessos','oculto'],ativo:['Ativo','sn'],login:['Login','oculto'],nome:['Nome'],paginas:['Páginas liberadas','oculto'],
+      senhaEnc:['Senha','oculto'],senhaHash:['Senha','oculto']}},
+    cofreItens:{nome:'Cofre',ico:'🔐',titulo:function(){return 'item';},campos:{em:['','ign'],enc:['Conteúdo','oculto'],titulo:['Título','oculto']}},
+    cbAvisos:{nome:'Aviso de chargeback',chave:function(x){return x.id!=null?x.id:(x.processo||x.pedido);},titulo:function(x){return x.pedido?'pedido '+x.pedido:'';},campos:{}}
+  },
+  meses:{
+    pag:{nome:'Pagamento',ico:'💰',titulo:function(x){return x.desc;},extra:function(x){return _zmR(x.valor)+(x.datavenc?' · vence '+_zmVal('',x.datavenc):'');},campos:{
+      cat:['Categoria'],datapag:['Pago em'],datavenc:['Vencimento'],desc:['Descrição'],forma:['Forma'],obs:['Observação','oculto'],
+      prior:['Prioridade'],rec:['Recorrência'],resp:['Responsável'],status:['Status'],tipo:['Tipo'],valor:['Valor','R']}}
+  },
+  objetos:{starkConta:'🏦 Stark: saldo e valores a receber atualizados',siteMon:'🛰️ Monitor do site: acesso alterado',torre:'🗼 Torre: configuração alterada'},
+  ign:{nRtu:1,nPag:1,nMov:1,nForn:1,nCompras:1,nPendencias:1,nMkt:1,nSaque:1,nUsuarios:1,nGw:1,nGwRet:1,nInv:1,colabMigrado:1}
+};
+function _zgMudancas(antes,depois){return _zmMudancas(antes,depois,_ZM_CFG);}
+function _resumoSalvo(antes, depois){
+  if(!antes||!Object.keys(antes).length)return 'Alterações salvas';
+  return _zmTexto(_zgMudancas(antes,depois));
 }
 // ── VÁRIAS PESSOAS AO MESMO TEMPO ─────────────────────
 // Cada aparelho guarda a "base": a última versão que recebeu do servidor. Ao salvar,
@@ -1096,7 +1189,11 @@ function _ghSalvarG(_antes){
   // Escreve através do relay — o retry em caso de conflito de SHA (dois dispositivos
   // salvando ao mesmo tempo) agora acontece do lado do servidor, dentro do relay.
   // resumo: enviado junto pra virar o corpo do push instantâneo pros outros aparelhos.
-  var _resumoParaPush=_resumoSalvo(_antes||{},DB);
+  // O que mudou: compara com os dados de antes desta mudança (ou com a última versão do servidor)
+  var _mudAntes=(_antes&&Object.keys(_antes).length)?_antes:(_zgBaseTela||null);
+  var _mudL=_mudAntes?_zgMudancas(_mudAntes,DB):null;
+  var _resumoParaPush=_mudL?_zmTexto(_mudL):'Alterações salvas';
+  var _tituloPush=_mudL?_zmTitulo('Zyntra Gestão',_mudL):'Zyntra Gestão — salvo';
   var _tokenSessao=_sessaoAtual().token;
   var _usuarioSessao=_sessaoAtual().user;
   // Outra pessoa entrou enquanto este salvamento estava no ar: não mistura os dados
@@ -1108,7 +1205,7 @@ function _ghSalvarG(_antes){
     // só aceita se ninguém salvou depois dela.
     var base=_zgBaseTela,hora=_zgHora(DB);
     _enviado=_zgCopia(DB);
-    var corpo={app:'gestao',data:_enviado,base:hora,resumo:{titulo:'Zyntra Gestão — atualizado',corpo:_resumoParaPush}};
+    var corpo={app:'gestao',data:_enviado,base:hora,resumo:{titulo:_tituloPush,corpo:_resumoParaPush}};
     return fetch(_PUSH_RELAY_URL+'/save-data',{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+_tokenSessao},body:JSON.stringify(corpo)})
     .then(function(r){return r.json().then(function(j){return{status:r.status,ok:r.ok,j:j};});})
     .then(function(res){
@@ -1154,7 +1251,7 @@ function _ghSalvarG(_antes){
       if(_juntou)_zgRedesenhar();
       var ts=new Date().toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'});
       if(el){el.textContent='✅ Salvo '+ts;el.style.color='var(--grn)';el.style.background='rgba(52,211,153,.15)';el.style.borderColor='rgba(52,211,153,.3)';}
-      _notif('✅ Salvo e sincronizado!','Notebook vai atualizar em instantes','grn');
+      _notif('✅ Salvo e sincronizado!',_zmEsc(_resumoParaPush).replace(/\n/g,'<br>'),'grn');
       // Notificação do sistema já chega pra esse mesmo aparelho via push real do
       // servidor (ele também está inscrito como "dono") — chamar _pushSWNotif aqui
       // duplicava a notificação só no aparelho que salvou.

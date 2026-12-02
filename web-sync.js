@@ -33,6 +33,10 @@
 
   function _diffGestao(antigo, novo) {
     if (!antigo) return null;
+    // Mesma regra do aviso de quem salvou (index.html): todos os campos, antes → depois
+    if (typeof window._zgMudancas === 'function') {
+      try { const l = window._zgMudancas(antigo, novo); return l.length ? l : null; } catch(e) {}
+    }
     const linhas = [];
     // RTU
     const mAntR = {}; (antigo.rtu || []).forEach(r => mAntR[r.id] = r);
@@ -196,10 +200,9 @@
       // A tela recebe pelo evento (espera o formulário fechar). Depois, a próxima
       // sincronização envia o que foi juntado.
 
+      // Sem mudança nos dados (só a hora), não avisa
       if (linhas && linhas.length > 0) {
-        _notifSync('Zyntra Gestão — ' + linhas.length + ' alteração(ões)', linhas);
-      } else if (local) {
-        _notifSync('Zyntra Gestão — dados atualizados', ['Dados sincronizados do desktop']);
+        _notifSync('Zyntra Gestão — ' + linhas.length + (linhas.length === 1 ? ' alteração' : ' alterações'), linhas);
       }
       return true;
     } catch(e) { return false; }
