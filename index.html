@@ -4372,6 +4372,66 @@ function _cbRenderConta(){
   return h;
 }
 
+// ── AGENDA DE RECEBIMENTO (topo de Recebimentos Stark) ──
+// Contador do próximo recebimento, semana atual e próxima (seg a dom), total até daqui a N dias
+// e os próximos recebimentos. Só lê DB.starkConta.porDia: não muda dados.
+var _recJanela=null;
+function recJanela(n){_recJanela=n;try{localStorage.setItem('zg_rec_janela',String(n));}catch(e){}pRecebimentos();}
+function _recData(s){var p=String(s||'').split('/');return p.length===3?new Date(Number(p[2]),Number(p[1])-1,Number(p[0])):null;}
+function _recAgenda(pd){
+  var SEMF=['domingo','segunda','terça','quarta','quinta','sexta','sábado'];
+  var hoje=new Date();hoje.setHours(0,0,0,0);
+  var dias=pd.map(function(d){var dt=_recData(d.data);return dt?{d:d,dt:dt,x:Math.round((dt-hoje)/864e5),v:Number(d.liquido)||0}:null;})
+    .filter(function(o){return o&&o.x>=0;}).sort(function(a,b){return a.dt-b.dt;});
+  if(_recJanela===null){var j=7;try{j=Number(localStorage.getItem('zg_rec_janela'))||7;}catch(e){}_recJanela=j;}
+  var dd=function(dt){return String(dt.getDate()).padStart(2,'0')+'/'+String(dt.getMonth()+1).padStart(2,'0');};
+  var falta=function(x){return x<=0?'hoje':x===1?'amanhã':'em '+x+' dias';};
+  var h='<div class="sec">📆 Agenda de recebimento</div>';
+  if(!dias.length)return h+'<div class="panel" style="margin-bottom:12px"><div class="empty" style="padding:24px;font-size:12px;color:var(--t3)">Nenhum recebimento agendado a partir de hoje.</div></div>';
+  // 1. contador
+  var p=dias[0],mesmoDia=dias.filter(function(o){return o.x===p.x;}),vp=mesmoDia.reduce(function(a,o){return a+o.v;},0);
+  var ant=dias.length>1?null:null,larg=Math.max(4,Math.min(100,Math.round((1-Math.min(p.x,30)/30)*100)));
+  var cor=p.x<=0?'var(--grn)':p.x<=3?'var(--ouro)':'var(--t)';
+  h+='<div class="panel" style="margin-bottom:12px;padding:16px 18px;border-left:4px solid '+cor+'">';
+  h+='<div style="display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:12px">';
+  h+='<div><div style="font-size:11px;font-weight:600;letter-spacing:.05em;color:var(--t2);text-transform:uppercase">'+(p.x<=0?'💸 Cai hoje na sua conta':'⏳ Próximo dinheiro na conta')+'</div>';
+  h+='<div style="font-family:var(--f-num);font-variant-numeric:tabular-nums;font-size:30px;font-weight:800;color:'+cor+';line-height:1.15">'+R(vp)+'</div>';
+  h+='<div style="font-size:13px;color:var(--t)">'+(p.x<=0?'hoje':falta(p.x)+' · '+SEMF[p.dt.getDay()]+', '+dd(p.dt))+' <span style="color:var(--t3)">· '+(p.d.qtd||0)+' parcela'+((p.d.qtd||0)!==1?'s':'')+' · já sem as taxas</span></div></div>';
+  h+='<div style="text-align:right"><div style="font-family:var(--f-num);font-size:38px;font-weight:800;line-height:1;color:'+cor+'">'+(p.x<=0?'HOJE':p.x)+'</div><div style="font-size:11px;color:var(--t3)">'+(p.x<=0?'':p.x===1?'dia':'dias')+'</div></div></div>';
+  h+='<div style="height:6px;border-radius:3px;background:var(--w2);margin-top:12px;overflow:hidden"><div style="height:100%;width:'+larg+'%;background:'+cor+'"></div></div>';
+  if(dias[1]&&dias[1].x!==p.x)h+='<div style="font-size:11px;color:var(--t3);margin-top:8px">Depois: <b style="color:var(--t2)">'+R(dias[1].v)+'</b> '+falta(dias[1].x)+' ('+SEMF[dias[1].dt.getDay()]+', '+dd(dias[1].dt)+')</div>';
+  h+='</div>';
+  // 2. semanas (segunda a domingo)
+  var seg=new Date(hoje);seg.setDate(hoje.getDate()-((hoje.getDay()+6)%7));
+  var semana=function(ini,rot){
+    var fim=new Date(ini);fim.setDate(ini.getDate()+6);
+    var ds=dias.filter(function(o){return o.dt>=ini&&o.dt<=fim;}),tot=ds.reduce(function(a,o){return a+o.v;},0);
+    var s='<div class="card"><div class="lbl">'+rot+' <span style="text-transform:none;font-weight:400;color:var(--t3)">· '+dd(ini)+' a '+dd(fim)+'</span></div>';
+    s+='<div class="val '+(tot>0?'grn':'')+'">'+(tot>0?R(tot):'R$ 0,00')+'</div>';
+    s+='<div class="sub">'+(ds.length?ds.map(function(o){return SEMF[o.dt.getDay()].slice(0,3)+' '+dd(o.dt)+': '+R(o.v);}).join(' · '):'nenhum recebimento nesta semana')+'</div></div>';
+    return s;
+  };
+  var seg2=new Date(seg);seg2.setDate(seg.getDate()+7);
+  h+='<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:12px;margin-bottom:12px">'+semana(seg,'Esta semana')+semana(seg2,'Semana que vem')+'</div>';
+  // 3. até daqui a N dias
+  var J=[7,15,30,60,90],n=J.indexOf(_recJanela)>=0?_recJanela:7;
+  var ate=new Date(hoje);ate.setDate(hoje.getDate()+n);
+  var dj=dias.filter(function(o){return o.x<=n;}),tj=dj.reduce(function(a,o){return a+o.v;},0);
+  h+='<div class="panel" style="margin-bottom:12px;padding:14px 16px">';
+  h+='<div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px">';
+  h+='<div><div style="font-size:11px;font-weight:600;letter-spacing:.05em;color:var(--t2);text-transform:uppercase">Até daqui a '+n+' dias <span style="text-transform:none;font-weight:400;color:var(--t3)">· até '+SEMF[ate.getDay()]+', '+dd(ate)+'</span></div>';
+  h+='<div style="font-family:var(--f-num);font-variant-numeric:tabular-nums;font-size:24px;font-weight:800;color:var(--ouro)">'+R(tj)+'</div>';
+  h+='<div style="font-size:11px;color:var(--t3)">'+dj.length+' dia'+(dj.length!==1?'s':'')+' de recebimento · líquido, já sem as taxas</div></div>';
+  h+='<div style="display:flex;gap:6px;flex-wrap:wrap">'+J.map(function(v){return '<button class="btn" onclick="recJanela('+v+')" style="'+(v===n?'background:var(--gl);border-color:var(--glb);color:var(--ouro);font-weight:700':'')+'">'+v+' dias</button>';}).join('')+'</div></div></div>';
+  // 4. próximos recebimentos
+  var ac=0;
+  h+='<div class="panel" style="margin-bottom:16px"><div class="ts tw"><table><thead><tr><th>QUANDO</th><th class="tc">DATA</th><th class="tc">DIA</th><th class="tr">LÍQUIDO</th><th class="tr">SOMA ATÉ O DIA</th></tr></thead><tbody>';
+  dias.slice(0,5).forEach(function(o){ac+=o.v;
+    h+='<tr><td style="font-weight:700;color:'+(o.x<=0?'var(--grn)':o.x<=7?'var(--ouro)':'var(--t)')+'">'+falta(o.x)+'</td><td class="tc tnw">'+_escH(o.d.data)+'</td><td class="tc" style="color:var(--t3)">'+SEMF[o.dt.getDay()]+'</td><td class="tr tnw" style="font-weight:700">'+R(o.v)+'</td><td class="tr tnw" style="color:var(--t3)">'+R(ac)+'</td></tr>';
+  });
+  h+='</tbody></table></div></div>';
+  return h;
+}
 // ── RECEBIMENTOS STARK — agenda das parcelas de cartão a receber ──
 // Vem de DB.starkConta.porDia (scripts/stark-conta.js, API da Stark, ~15 min).
 var _recAbertos=null; // meses com o detalhe dia a dia aberto
@@ -4404,6 +4464,7 @@ function pRecebimentos(){
   var esteMes=meses[mesAtualK]?meses[mesAtualK].liquido:0,proxMes=meses[proxMesK]?meses[proxMesK].liquido:0;
 
   var h='<div class="card hl" style="margin-bottom:12px"><div class="lbl">💰 Total a receber da Stark (líquido)</div><div class="val gld" style="font-size:30px">'+R(api.aReceberLiquido)+'</div><div class="sub">'+api.qtdParcelas+' parcela'+(api.qtdParcelas!==1?'s':'')+' de cartão · bruto '+R(api.aReceberBruto)+' − taxas '+R(api.aReceberTaxas)+' · 🔄 consultado em '+_escH(api.consultadoEm)+'</div></div>';
+  h+=_recAgenda(pd);
   h+='<div class="g4" style="margin-bottom:12px">';
   h+='<div class="card '+(prox?'':'')+'"><div class="lbl">Próximo Recebimento</div><div class="val grn">'+(prox?R(prox.liquido):'—')+'</div><div class="sub">'+(prox?_escH(prox.data)+' ('+quando(xProx)+') · '+prox.qtd+' parcela'+(prox.qtd!==1?'s':''):'nenhum agendado')+'</div></div>';
   h+='<div class="card"><div class="lbl">Próximos 7 dias</div><div class="val">'+R(em7)+'</div><div class="sub">líquido a cair na conta</div></div>';
