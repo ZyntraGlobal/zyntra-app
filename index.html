@@ -265,6 +265,12 @@ tfoot td{font-weight:700;border-top:2px solid var(--bdr2);border-bottom:none!imp
   .zkpi>div{padding:9px 9px}
   .zkpi .v{font-size:17px}
 }
+/* Seletor de ano (14/12/2026) */
+.anosel{display:inline-flex;align-items:center;gap:4px;background:rgba(139,92,246,.14);border:1px solid rgba(139,92,246,.45);border-radius:20px;padding:2px 4px 2px 10px;font-size:11px;font-weight:700;color:#e2ccff;white-space:nowrap}
+.anosel select{background:transparent;color:#e2ccff;border:0;font-weight:800;font-size:12px;cursor:pointer;outline:0;padding:2px 2px}
+.anosel select option{background:#1a0f22;color:#fff}
+#ano-aviso{background:linear-gradient(90deg,rgba(255,170,0,.16),rgba(255,170,0,.05));border-bottom:1px solid rgba(255,170,0,.4);color:#ffd88a;font-size:12.5px;padding:7px 16px}
+#ano-aviso a{color:#fff;text-decoration:underline;cursor:pointer;margin-left:8px;font-weight:700}
 </style>
 <script>
 // Pré-carrega dados do GitHub ANTES do app inicializar (síncrono)
@@ -520,7 +526,7 @@ input:focus,select:focus,textarea:focus{border-color:#a970ff!important;box-shado
 <nav class="sb">
   <div class="sb-logo">
     <div class="t1">ZYNTRA <span>·</span> GESTÃO</div>
-    <div class="t2">Sistema de Gestão 2026</div>
+    <div class="t2" id="ano-g1">Sistema de Gestão 2026</div>
     <button class="sb-x" onclick="event.stopPropagation();mobMenuFechar()" aria-label="Fechar menu">✕</button>
   </div>
   <div class="sb-sec">Visão Geral</div>
@@ -582,8 +588,9 @@ input:focus,select:focus,textarea:focus{border-color:#a970ff!important;box-shado
     <span style="font-size:11px;color:var(--t3);white-space:nowrap;margin-right:8px" id="tdate"></span>
     <span id="fs-status" style="font-size:10px;font-weight:600;padding:3px 9px;border-radius:20px;white-space:nowrap;background:rgba(160,156,146,.12);color:var(--t3);border:1px solid var(--bdr);margin-right:6px;cursor:pointer">💾 Auto-save</span>
     <span id="btn-sync" onclick="forcarSincronizar()" title="Atualizar agora">🔄</span>
-    <span class="chip">Zyntra 2026</span>
+    <label class="anosel" title="Escolha o ano que quer ver">📅 <select id="ano-gsel" onchange="trocarAnoG(this.value)"><option>2026</option></select></label>
   </div>
+  <div id="ano-aviso" style="display:none"></div>
   <div class="pg" id="pg"><div class="empty">Carregando...</div></div>
 </div>
 
@@ -604,6 +611,24 @@ input:focus,select:focus,textarea:focus{border-color:#a970ff!important;box-shado
 
 
 var RTU_CONFIG={limiteAnual:110000,limiteMes1a3:18000,limiteMes4plus:37000,aliqFed:0.25,aliqEst:0.12,mesInicio:5,anoRef:2026};
+// Virada de ano (14/12/2026): o RTU tem limite por ano. Cada tela mostra só o ano atual.
+// Lançamento sem o campo "ano" vale o ano da data; sem data, 2026.
+var ANO_G=Math.max(new Date().getFullYear(),2026);
+function _anoRtu(r){if(r&&Number(r.ano)>=2000)return Number(r.ano);var m=String((r&&r.data)||'').match(/(20\d\d)\s*$/);return m?Number(m[1]):2026;}
+function RTUA(){return (DB.rtu||[]).filter(function(r){return _anoRtu(r)===ANO_G;});}
+var ANO_HOJE_G=ANO_G;
+// Pagamentos: posições 0–11 = meses de 2026; 12–23 = 2027; e assim por diante.
+function _pi(m){return (ANO_G-2026)*12+m-1;}
+function _anoGUI(){
+  var sel=document.getElementById('ano-gsel');
+  if(sel){var anos={2026:1};anos[ANO_HOJE_G]=1;anos[ANO_G]=1;if(new Date().getMonth()===11)anos[ANO_HOJE_G+1]=1;
+    sel.innerHTML=Object.keys(anos).map(Number).sort().map(function(a){return '<option value="'+a+'"'+(a===ANO_G?' selected':'')+'>'+a+'</option>';}).join('');}
+  [['ano-g1','Sistema de Gestão '+ANO_G],['ano-g3','Sistema de Gestão '+ANO_HOJE_G]].forEach(function(x){var e=document.getElementById(x[0]);if(e)e.textContent=x[1];});
+  var av=document.getElementById('ano-aviso'),hj=new Date().getFullYear();
+  if(av){var outro=ANO_G!==hj;av.style.display=outro?'':'none';av.innerHTML=outro?'📁 Você está vendo <b>'+ANO_G+'</b> (Pagamentos e RTU). O que lançar aqui entra em '+ANO_G+'. <a onclick="trocarAnoG('+hj+')">Voltar para '+hj+'</a>':'';}
+}
+function trocarAnoG(a){a=Number(a);if(!(a>=2026))return;ANO_G=a;_anoGUI();try{badges();}catch(e){}try{ir(_curPage||'dash',_curMes,document.querySelector('.ni.on'));}catch(e){}}
+document.addEventListener('DOMContentLoaded',_anoGUI);
 
 var MFULL=['Janeiro','Fevereiro','Março','Abril','Maio','Junho','Julho','Agosto','Setembro','Outubro','Novembro','Dezembro'];
 var PAG_STATUS=['Pago','Pendente','Atrasado','Programado'];
@@ -1343,12 +1368,12 @@ function badges(){
   // e travava a tela toda vez que o funcionário salvava qualquer coisa,
   // porque essa função roda logo depois de save() em todo lugar.
   for(var m=1;m<=12;m++){
-    var arr=((DB.pag||[])[m-1]||[]);
+    var arr=((DB.pag||[])[_pi(m)]||[]);
     var el=document.getElementById('p'+m);
     if(el){el.textContent=arr.length;el.style.display=arr.length>0?'inline':'none';}
   }
   // RTU
-  document.getElementById('b-rtu').textContent=DB.rtu.filter(function(r){return r.valor;}).length;
+  document.getElementById('b-rtu').textContent=RTUA().filter(function(r){return r.valor;}).length;
   // Fornecedores
   var bf=document.getElementById('b-forn');
   if(bf){var nfA=(DB.fornecedores||[]).filter(function(f){return f.ativo!==false;}).length;bf.textContent=nfA;bf.style.display=nfA>0?'inline':'none';}
@@ -1378,7 +1403,7 @@ function ir(tipo,arg,el){
     _bloqueadoFunc();document.getElementById('ptitle').textContent='Acesso Restrito';return;
   }
   var titulos={dash:'Dashboard',est_produtos:'Estoque — Produtos',est_fin:'Estoque — Financeiro',est_mov:'Estoque — Movimentações',est_alertas:'Estoque — Alertas',rtu_lanc:'Controle RTU — Lançamentos',rtu_resumo:'Controle RTU — Resumo Anual',notif:'Alertas & Notificações',fornecedores:'Fornecedores',compras:'Compras — Lista de Compras',pendencias:'Avisos & Pendências',marketplaces:'Marketplaces — Saldo & A Receber',gateways:'Gateways — Saldo & Retenções',investimentos:'Investimentos — Aplicações por Conta',usuarios:'Usuários & Acessos',inicio:'Início',mensal:'Resumo Mensal',chargebacks:'Chargebacks — Stark Bank',recebimentos:'Recebimentos — Stark Bank',site:'Atividade do Site — zyntraglobal.com.br',clientes_site:'Clientes no Site — quem entrou e o que fez',passos_pedro:'Passos do Pedro — tudo que ele faz no site',torre:'Torre de Comando — site, domínio, e-mail e acessos',cofre:'Cofre — anotações secretas (cifradas com seu PIN)',reembolsos:'Reembolsos — Central do site'};
-  document.getElementById('ptitle').textContent=titulos[tipo]||(tipo==='pag'?'Pagamentos — '+MFULL[(arg||1)-1]+' 2026':tipo);
+  document.getElementById('ptitle').textContent=titulos[tipo]||(tipo==='pag'?'Pagamentos — '+MFULL[(arg||1)-1]+' '+ANO_G+'':tipo);
   if(tipo==='dash')pDash();
   else if(tipo==='est_produtos')pEstProdutos();
   else if(tipo==='est_fin')pEstFinanceiro();
@@ -1451,7 +1476,7 @@ function pDash(){
   var estLabel=semEst>0?semEst+' sem estoque':baixo>0?baixo+' abaixo do mínimo':'Tudo em ordem';
 
   // ── PAGAMENTOS ──
-  var pagMes=DB.pag[mes-1]||[];
+  var pagMes=DB.pag[_pi(mes)]||[];
   var totalPag=pagMes.reduce(function(a,p){return a+(p.valor||0);},0);
   var pago=pagMes.filter(function(p){return p.status==='Pago';}).reduce(function(a,p){return a+(p.valor||0);},0);
   var atrasado=pagMes.filter(function(p){return p.status==='Atrasado';}).length;
@@ -1460,7 +1485,7 @@ function pDash(){
   var pagLabel=atrasado>0?atrasado+' atrasado'+(atrasado>1?'s':''):pendente>0?pendente+' pendente'+(pendente>1?'s':''):pagMes.length===0?'Nenhum lançamento':'Tudo em dia';
 
   // ── RTU ──
-  var totalRtu=DB.rtu.reduce(function(a,r){return a+(r.valor||0);},0);
+  var totalRtu=RTUA().reduce(function(a,r){return a+(r.valor||0);},0);
   var saldoRtu=RTU_CONFIG.limiteAnual-totalRtu;
   var pctRtu=totalRtu>0?totalRtu/RTU_CONFIG.limiteAnual*100:0;
   var rtuStatus=pctRtu>80?'red':pctRtu>60?'amb':'grn';
@@ -1598,7 +1623,7 @@ function pDash(){
     tile('pag','📋',nm,R(totalPag),pagMes.length+' conta(s) no mês',pagStatus,pagLabel,"ir('pag',"+mes+")",[['Pago',R(pago),'var(--grn)'],['Pendentes',pendente,pendente?'var(--amb)':''],['Atrasados',atrasado,atrasado?'var(--red)':'']])
   ]);
   h+=secao('Controle RTU',[
-    tile('rtu_lanc','🏦','Lançamentos',R(totalRtu),DB.rtu.filter(function(r){return r.valor;}).length+' lançamento(s) em 2026',rtuStatus,rtuLabel,nav('rtu_lanc'),[['Saldo',R(saldoRtu)]]),
+    tile('rtu_lanc','🏦','Lançamentos',R(totalRtu),RTUA().filter(function(r){return r.valor;}).length+' lançamento(s) em '+ANO_G+'',rtuStatus,rtuLabel,nav('rtu_lanc'),[['Saldo',R(saldoRtu)]]),
     tile('rtu_resumo','📈','Resumo Anual',pctRtu.toFixed(1)+'% do limite','limite '+R(RTU_CONFIG.limiteAnual),rtuStatus,rtuStatus==='grn'?'folga':'atenção',nav('rtu_resumo'))
   ]);
   h+=secao('Fornecedores',[
@@ -2045,7 +2070,7 @@ function _situacaoPag(p){
 function pagFiltrar(mes,f){_filtroPag=f;pPag(mes);}
 function pPag(mes){
   if(!_paginaPermitida('pag')){_bloqueadoFunc();return;}
-  var lista=DB.pag[mes-1]||[];
+  var lista=DB.pag[_pi(mes)]||[];
   var total=lista.reduce(function(a,p){return a+p.valor;},0);
   var pago=lista.filter(function(p){return p.status==='Pago';}).reduce(function(a,p){return a+p.valor;},0);
   var aPagar=lista.filter(function(p){return p.status==='Pendente'||p.status==='Programado';}).reduce(function(a,p){return a+p.valor;},0);
@@ -2078,7 +2103,7 @@ function pPag(mes){
   var _visiveis=[];
   lista.forEach(function(p,i){if(_filtroPag==='todos'||_situacaoPag(p)===_filtroPag)_visiveis.push({p:p,i:i});});
   var _nomeF={pago:'Pagos',pendente:'Pendentes',vencido:'Vencidos'};
-  h+='<div class="panel"><div class="ph"><div class="pt">Pagamentos — '+MFULL[mes-1].toUpperCase()+' 2026'+(_filtroPag!=='todos'?' · '+_nomeF[_filtroPag].toUpperCase():'')+'</div></div>';
+  h+='<div class="panel"><div class="ph"><div class="pt">Pagamentos — '+MFULL[mes-1].toUpperCase()+' '+ANO_G+''+(_filtroPag!=='todos'?' · '+_nomeF[_filtroPag].toUpperCase():'')+'</div></div>';
   var _colsPag=_func?9:11;
   h+='<div class="ts tw"><table><thead><tr><th>DESCRIÇÃO</th><th>CATEGORIA</th><th>TIPO</th>';
   if(!_func){h+='<th class="tr">VALOR (R$)</th>';}
@@ -2129,21 +2154,21 @@ function _lerFormPag(){
 function modalAddPag(mes){
   abrirM('Novo Pagamento — '+MFULL[mes-1],_formPag(),function(){
     var d=_lerFormPag();if(!d.desc||!d.valor){document.getElementById('pp-desc').focus();return;}
-    if(!DB.pag[mes-1])DB.pag[mes-1]=[];
-    DB.pag[mes-1].push(d);save();badges();fecharM();pPag(mes);
+    if(!DB.pag[_pi(mes)])DB.pag[_pi(mes)]=[];
+    DB.pag[_pi(mes)].push(d);save();badges();fecharM();pPag(mes);
   },true);
 }
 
 function editPag(mes,idx){
-  var p=DB.pag[mes-1][idx];if(!p)return;
+  var p=DB.pag[_pi(mes)][idx];if(!p)return;
   abrirM('Editar Pagamento',_formPag(p),function(){
     var d=_lerFormPag();if(!d.desc)return;
-    DB.pag[mes-1][idx]=d;save();badges();fecharM();pPag(mes);
+    DB.pag[_pi(mes)][idx]=d;save();badges();fecharM();pPag(mes);
   },true);
 }
 function delPag(mes,idx){
   abrirM('Confirmar exclusão','<div style="font-size:14px;color:var(--t2)">Excluir este pagamento?</div>',function(){
-    DB.pag[mes-1].splice(idx,1);save();badges();fecharM();pPag(mes);
+    DB.pag[_pi(mes)].splice(idx,1);save();badges();fecharM();pPag(mes);
   });
 }
 
@@ -2153,19 +2178,19 @@ function pRtuLanc(busca,filtMes){
   if(busca===undefined&&filtMes===undefined){busca=_filtroRtu.busca;filtMes=_filtroRtu.mes;}
   busca=busca||'';filtMes=filtMes||0;
   _filtroRtu.busca=busca;_filtroRtu.mes=filtMes;
-  var lista=DB.rtu.filter(function(r){return r.valor;});
+  var lista=RTUA().filter(function(r){return r.valor;});
   if(busca)lista=lista.filter(function(r){return r.produto.toLowerCase().indexOf(busca.toLowerCase())>=0;});
   if(filtMes)lista=lista.filter(function(r){return r.mes===filtMes;});
   var totalVal=lista.reduce(function(a,r){return a+r.valor;},0);
   var totalImp=lista.reduce(function(a,r){return a+r.totalImp;},0);
   var totalPag=lista.reduce(function(a,r){return a+r.totalPagar;},0);
   var pct=totalVal/RTU_CONFIG.limiteAnual*100;
-  var saldo=RTU_CONFIG.limiteAnual-DB.rtu.reduce(function(a,r){return a+(r.valor||0);},0);
+  var saldo=RTU_CONFIG.limiteAnual-RTUA().reduce(function(a,r){return a+(r.valor||0);},0);
 
-  var h='<div class="g4"><div class="card hl"><div class="lbl">Total Compras (Ano)</div><div class="val gld">'+R(DB.rtu.reduce(function(a,r){return a+(r.valor||0);},0))+'</div><div class="sub">Conta no limite RTU</div></div>';
-  h+='<div class="card"><div class="lbl">Total Impostos (Ano)</div><div class="val pur">'+R(DB.rtu.reduce(function(a,r){return a+(r.totalImp||0);},0))+'</div><div class="sub">Fed 25% + ICMS 12%</div></div>';
+  var h='<div class="g4"><div class="card hl"><div class="lbl">Total Compras (Ano)</div><div class="val gld">'+R(RTUA().reduce(function(a,r){return a+(r.valor||0);},0))+'</div><div class="sub">Conta no limite RTU</div></div>';
+  h+='<div class="card"><div class="lbl">Total Impostos (Ano)</div><div class="val pur">'+R(RTUA().reduce(function(a,r){return a+(r.totalImp||0);},0))+'</div><div class="sub">Fed 25% + ICMS 12%</div></div>';
   h+='<div class="card '+(saldo<10000?'danger':saldo<30000?'warn':'ok')+'"><div class="lbl">Saldo Anual Disponível</div><div class="val '+(saldo<10000?'red':saldo<30000?'amb':'grn')+'">'+R(saldo)+'</div><div class="sub">Limite: '+R(RTU_CONFIG.limiteAnual)+'</div><div class="progress-bar"><div class="progress-fill" style="width:'+Math.min(pct,100)+'%;background:'+(pct>80?'var(--red)':pct>60?'var(--amb)':'var(--grn)')+'"></div></div></div>';
-  h+='<div class="card"><div class="lbl">Lançamentos</div><div class="val">'+DB.rtu.filter(function(r){return r.valor;}).length+'</div><div class="sub">'+pct.toFixed(2)+'% do limite usado</div></div></div>';
+  h+='<div class="card"><div class="lbl">Lançamentos</div><div class="val">'+RTUA().filter(function(r){return r.valor;}).length+'</div><div class="sub">'+pct.toFixed(2)+'% do limite usado</div></div></div>';
 
   h+='<div class="brow">';
   h+='<input class="inp" id="rtu-s" style="width:220px" placeholder="Buscar produto..." value="'+busca+'" oninput="_refRtu()">';
@@ -2175,11 +2200,11 @@ function pRtuLanc(busca,filtMes){
   if(busca||filtMes)h+='<button class="btn bsm" onclick="pRtuLanc(\'\',0)">✕ Limpar</button>';
   h+='<button class="btn btnp" style="margin-left:auto" onclick="modalAddRtu()">+ Novo Lançamento</button></div>';
 
-  h+='<div class="panel"><div class="ph"><div class="pt">Lançamentos RTU 2026</div></div>';
+  h+='<div class="panel"><div class="ph"><div class="pt">Lançamentos RTU '+ANO_G+'</div></div>';
   h+='<div class="ts tw"><table><thead><tr><th>DATA</th><th>PRODUTO / DESCRIÇÃO</th><th>CATEGORIA</th><th class="tr">VALOR COMPRA</th><th class="tr">IMP. FED 25%</th><th class="tr">ICMS 12%</th><th class="tr">TOTAL IMPOSTOS</th><th class="tr">TOTAL A PAGAR</th><th>STATUS</th><th></th></tr></thead><tbody>';
   if(lista.length===0){h+='<tr><td colspan="10" class="empty">Nenhum lançamento. Clique em + Novo Lançamento.</td></tr>';}
   else lista.forEach(function(r){
-    var pct2=DB.rtu.reduce(function(a,x){return a+(x.valor||0);},0)/RTU_CONFIG.limiteAnual*100;
+    var pct2=RTUA().reduce(function(a,x){return a+(x.valor||0);},0)/RTU_CONFIG.limiteAnual*100;
     h+='<tr><td class="tnw mono" style="font-size:11px">'+r.data+'</td>';
     h+='<td style="max-width:200px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:500" title="'+r.produto+'">'+r.produto+'</td>';
     h+='<td style="font-size:11px">'+r.cat+'</td>';
@@ -2229,7 +2254,7 @@ function _formRtu(vals){
 }
 
 function modalAddRtu(){
-  var saldo=RTU_CONFIG.limiteAnual-DB.rtu.reduce(function(a,r){return a+(r.valor||0);},0);
+  var saldo=RTU_CONFIG.limiteAnual-RTUA().reduce(function(a,r){return a+(r.valor||0);},0);
   if(saldo<=0){alert('Limite anual RTU atingido (R$110.000)!');return;}
   abrirM('Novo Lançamento RTU',_formRtu(),function(){
     var prod=document.getElementById('nr-prod').value.trim();
@@ -2241,7 +2266,7 @@ function modalAddRtu(){
     var d=document.getElementById('nr-data').value;
     var parts=d.split('/');
     var mes=parts.length===3?parseInt(parts[1]):new Date().getMonth()+1;
-    DB.rtu.push({id:DB.nRtu++,data:d,produto:prod.toUpperCase(),cat:document.getElementById('nr-cat').value||'Eletronicos',valor:val,impFed:fed,impEst:est,totalImp:tot,totalPagar:Math.round((val+tot)*100)/100,mes:mes,ano:2026,obs:document.getElementById('nr-obs').value});
+    DB.rtu.push({id:DB.nRtu++,data:d,produto:prod.toUpperCase(),cat:document.getElementById('nr-cat').value||'Eletronicos',valor:val,impFed:fed,impEst:est,totalImp:tot,totalPagar:Math.round((val+tot)*100)/100,mes:mes,ano:(parts.length===3&&parts[2].length===4?parseInt(parts[2]):ANO_G),obs:document.getElementById('nr-obs').value});
     save();badges();fecharM();pRtuLanc();
   },true);
 }
@@ -2270,12 +2295,12 @@ function delRtu(id){
 // ── RTU RESUMO ────────────────────────────────────────
 function pRtuResumo(){
   if(!_paginaPermitida('rtu_resumo')){_bloqueadoFunc();return;}
-  var totalAno=DB.rtu.reduce(function(a,r){return a+(r.valor||0);},0);
-  var totalImpAno=DB.rtu.reduce(function(a,r){return a+(r.totalImp||0);},0);
+  var totalAno=RTUA().reduce(function(a,r){return a+(r.valor||0);},0);
+  var totalImpAno=RTUA().reduce(function(a,r){return a+(r.totalImp||0);},0);
   var saldo=RTU_CONFIG.limiteAnual-totalAno;
   var pct=totalAno/RTU_CONFIG.limiteAnual*100;
   var h='<div class="g4">';
-  h+='<div class="card hl"><div class="lbl">Total Compras (Ano)</div><div class="val gld">'+R(totalAno)+'</div><div class="sub">'+DB.rtu.filter(function(r){return r.valor;}).length+' lançamentos</div></div>';
+  h+='<div class="card hl"><div class="lbl">Total Compras (Ano)</div><div class="val gld">'+R(totalAno)+'</div><div class="sub">'+RTUA().filter(function(r){return r.valor;}).length+' lançamentos</div></div>';
   h+='<div class="card"><div class="lbl">Total Impostos</div><div class="val pur">'+R(totalImpAno)+'</div><div class="sub">Federal + ICMS</div></div>';
   h+='<div class="card"><div class="lbl">Total Pago</div><div class="val">'+R(totalAno+totalImpAno)+'</div></div>';
   h+='<div class="card '+(saldo<10000?'danger':saldo<30000?'warn':'ok')+'"><div class="lbl">Saldo Disponível</div><div class="val '+(saldo<10000?'red':saldo<30000?'amb':'grn')+'">'+R(saldo)+'</div><div class="sub">'+pct.toFixed(2)+'% usado</div></div></div>';
@@ -2283,12 +2308,12 @@ function pRtuResumo(){
   // Limite mensal
   h+='<div class="sec">📅 Controle por Mês</div>';
   h+='<div class="panel"><div class="ph"><div class="pt">Compras por Mês</div></div><div class="tw"><table><thead><tr><th>MÊS</th><th class="tr">COMPRAS</th><th class="tr">IMPOSTOS</th><th class="tr">TOTAL PAGO</th><th class="tr">LIMITE MÊS</th><th class="tr">USADO %</th><th>STATUS</th></tr></thead><tbody>';
-  var meses_rtu=[5,6,7,8,9,10,11,12];
+  var meses_rtu=ANO_G===RTU_CONFIG.anoRef?[5,6,7,8,9,10,11,12]:[1,2,3,4,5,6,7,8,9,10,11,12];
   meses_rtu.forEach(function(m,i){
-    var arr=DB.rtu.filter(function(r){return r.mes===m&&r.valor;});
+    var arr=RTUA().filter(function(r){return r.mes===m&&r.valor;});
     var comp=arr.reduce(function(a,r){return a+(r.valor||0);},0);
     var imp=arr.reduce(function(a,r){return a+(r.totalImp||0);},0);
-    var lim=i<3?RTU_CONFIG.limiteMes1a3:RTU_CONFIG.limiteMes4plus;
+    var lim=(ANO_G===RTU_CONFIG.anoRef&&i<3)?RTU_CONFIG.limiteMes1a3:RTU_CONFIG.limiteMes4plus;
     var pctM=comp/lim*100;
     var st=arr.length===0?'<span class="pill pn">Sem dados</span>':pctM>100?'<span class="pill patrasado">Excedido</span>':pctM>80?'<span class="pill ppendente">Atenção</span>':'<span class="pill ppago">OK</span>';
     h+='<tr'+(arr.length===0?' style="opacity:.4"':'')+'><td>'+MFULL[m-1]+'</td><td class="tr gld">'+(comp>0?R(comp):'—')+'</td><td class="tr pur">'+(imp>0?R(imp):'—')+'</td><td class="tr">'+(comp>0?R(comp+imp):'—')+'</td><td class="tr" style="color:var(--t2)">'+R(lim)+'</td><td class="tr">'+(comp>0?pctM.toFixed(1)+'%':'—')+'</td><td>'+st+'</td></tr>';
@@ -2296,7 +2321,7 @@ function pRtuResumo(){
   h+='</tbody></table></div></div>';
 
   // Resumo por categoria
-  var cats={};DB.rtu.filter(function(r){return r.valor;}).forEach(function(r){if(!cats[r.cat])cats[r.cat]={val:0,imp:0,n:0};cats[r.cat].val+=r.valor;cats[r.cat].imp+=r.totalImp;cats[r.cat].n++;});
+  var cats={};RTUA().filter(function(r){return r.valor;}).forEach(function(r){if(!cats[r.cat])cats[r.cat]={val:0,imp:0,n:0};cats[r.cat].val+=r.valor;cats[r.cat].imp+=r.totalImp;cats[r.cat].n++;});
   h+='<div class="sec">📦 Por Categoria</div><div class="panel"><div class="ph"><div class="pt">Totais por Categoria</div></div><table><thead><tr><th>CATEGORIA</th><th class="tr">Nº</th><th class="tr">COMPRAS</th><th class="tr">IMPOSTOS</th><th class="tr">TOTAL PAGO</th></tr></thead><tbody>';
   Object.entries(cats).forEach(function(e){h+='<tr><td>'+e[0]+'</td><td class="tr">'+e[1].n+'</td><td class="tr gld">'+R(e[1].val)+'</td><td class="tr pur">'+R(e[1].imp)+'</td><td class="tr" style="font-weight:700">'+R(e[1].val+e[1].imp)+'</td></tr>';});
   h+='</tbody></table></div>';
@@ -2323,12 +2348,12 @@ function _resumoMes(m){
   var cm=(DB.compras||[]).filter(function(c){return c.origem!=='bling'&&(c.status==='Comprado'||c.status==='Recebido')&&_mesDaData(c.dataCompra)===m;});
   r.cmItens=cm.length;r.cmValor=cm.reduce(function(a,c){return a+_calcCompraCalc(c).custoTotal;},0);
   r.investidoTotal=r.blInvestido+r.cmValor;
-  var pg=(DB.pag&&DB.pag[m-1])||[];
+  var pg=(DB.pag&&DB.pag[_pi(m)])||[];
   r.pgN=pg.length;r.pgTotal=pg.reduce(function(a,p){return a+(p.valor||0);},0);
   r.pgPago=pg.filter(function(p){return p.status==='Pago';}).reduce(function(a,p){return a+(p.valor||0);},0);
   r.pgAtrasado=pg.filter(function(p){return p.status==='Atrasado';}).reduce(function(a,p){return a+(p.valor||0);},0);
   r.pgAPagar=r.pgTotal-r.pgPago-r.pgAtrasado;
-  var rt=(DB.rtu||[]).filter(function(x){return x.mes===m&&x.valor;});
+  var rt=RTUA().filter(function(x){return x.mes===m&&x.valor;});
   r.rtN=rt.length;r.rtValor=rt.reduce(function(a,x){return a+(x.valor||0);},0);r.rtImp=rt.reduce(function(a,x){return a+(x.totalImp||0);},0);
   var sq=(DB.saques||[]).filter(function(s){return _mesDaData(s.data)===m;});
   r.sqN=sq.length;r.sqTotal=sq.reduce(function(a,s){return a+s.valor;},0);
@@ -2418,7 +2443,7 @@ function _calcAlertasG(){
   var alertas=[];
   var mes=new Date().getMonth()+1;
   // Pagamentos pendentes/atrasados neste mês
-  var pagMes=(DB.pag&&DB.pag[mes-1])||[];
+  var pagMes=(DB.pag&&DB.pag[_pi(mes)])||[];
   var pend=pagMes.filter(function(p){return p.status==='Pendente'||p.status==='Atrasado';});
   if(pend.length>0) alertas.push({tipo:'warn',titulo:pend.length+' conta(s) pendente(s) em '+MFULL[mes-1],msg:pend.map(function(p){return p.desc||p.nome||'';}).slice(0,3).join(', ')+(pend.length>3?'...':'')});
   var atras=pagMes.filter(function(p){return p.status==='Atrasado';});
@@ -2428,7 +2453,7 @@ function _calcAlertasG(){
   if(baixo.length>0) alertas.push({tipo:'warn',titulo:baixo.length+' produto(s) com estoque baixo',msg:baixo.map(function(p){return p.nome;}).slice(0,3).join(', ')+(baixo.length>3?'...':'')});
   // RTU próximo do limite
   var RTU_LIM=RTU_CONFIG?RTU_CONFIG.limiteMes1a3:20000;
-  var rtuMes=(DB.rtu||[]).filter(function(r){return r.mes===mes&&r.valor;});
+  var rtuMes=RTUA().filter(function(r){return r.mes===mes&&r.valor;});
   var rtuTotal=rtuMes.reduce(function(a,r){return a+(r.valor||0);},0);
   if(rtuTotal>RTU_LIM*0.8) alertas.push({tipo:'warn',titulo:'RTU próximo do limite em '+MFULL[mes-1],msg:'Usado: R$ '+rtuTotal.toFixed(2)+' de R$ '+RTU_LIM.toFixed(2)});
   return alertas;
@@ -6702,7 +6727,7 @@ checkSessao();
         <div class="login-logo-ring2"></div>
       </div>
       <div class="login-brand-name">ZYNTRA<em>·</em><span>GESTÃO</span></div>
-      <div class="login-brand-sub">Sistema de Gestão 2026</div>
+      <div class="login-brand-sub" id="ano-g3">Sistema de Gestão 2026</div>
       <div class="login-tagline">Estoque · Pagamentos · RTU<br><span>Tudo em um só lugar.</span></div>
       <div class="login-dots"><div class="login-dot"></div><div class="login-dot"></div><div class="login-dot"></div></div>
     </div>
