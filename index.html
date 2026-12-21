@@ -271,6 +271,20 @@ tfoot td{font-weight:700;border-top:2px solid var(--bdr2);border-bottom:none!imp
 .anosel select option{background:#1a0f22;color:#fff}
 #ano-aviso{background:linear-gradient(90deg,rgba(255,170,0,.16),rgba(255,170,0,.05));border-bottom:1px solid rgba(255,170,0,.4);color:#ffd88a;font-size:12.5px;padding:7px 16px}
 #ano-aviso a{color:#fff;text-decoration:underline;cursor:pointer;margin-left:8px;font-weight:700}
+/* Contas & Pix (21/12/2026) */
+.cta-g{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,380px),1fr));gap:12px;align-items:start}
+.cta-c{margin:0}.cta-p{border-color:rgba(52,211,153,.5)!important}.cta-off{opacity:.55}
+.cta-b{font-size:15px;font-weight:800;color:var(--t)}.cta-u{font-size:11.5px;color:var(--t2);margin-top:2px}
+.cta-l{display:flex;align-items:center;gap:10px;padding:7px 14px;border-top:1px solid var(--bdr)}
+.cta-r{width:112px;flex-shrink:0;font-size:11px;color:var(--t2)}
+.cta-v{flex:1;min-width:0;font-size:13px;font-weight:600;color:var(--t);overflow-wrap:anywhere;user-select:text}
+.cta-l .btn{flex-shrink:0}
+.cta-t{padding:10px 14px 6px;font-size:10.5px;font-weight:800;letter-spacing:.6px;text-transform:uppercase;color:#c9a6ff;border-top:1px solid var(--bdr)}
+.cta-n{padding:7px 14px;font-size:12px;color:var(--t2);overflow-wrap:anywhere}
+.cta-a{display:flex;gap:7px;flex-wrap:wrap;padding:11px 14px;border-top:1px solid var(--bdr)}
+.cta-s{flex:1 1 220px;min-width:0;max-width:420px;background:var(--w2);color:var(--t);border:1px solid var(--bdr2);border-radius:8px;padding:8px 10px;font-size:13px}
+.cta-px{display:flex;gap:7px;margin-bottom:7px;align-items:center}.cta-px select{width:112px!important;flex-shrink:0}.cta-px input{flex:1;min-width:0}
+@media(max-width:767px){.cta-r{width:84px}.cta-l{gap:7px;padding:7px 11px}}
 </style>
 <script>
 // Pré-carrega dados do GitHub ANTES do app inicializar (síncrono)
@@ -554,6 +568,8 @@ input:focus,select:focus,textarea:focus{border-color:#a970ff!important;box-shado
   <div class="ni" onclick="ir('pag',11,this)"><span class="ico">📋</span><span class="lbl">Novembro</span><span class="bdg" id="p11" style="display:none">0</span></div>
   <div class="ni" onclick="ir('pag',12,this)"><span class="ico">📋</span><span class="lbl">Dezembro</span><span class="bdg" id="p12" style="display:none">0</span></div>
   </div>
+  <div class="sb-sec">Contas da Empresa</div>
+  <div class="ni" id="ni-contas" onclick="ir('contas_pj',this)"><span class="ico">🏛️</span><span class="lbl">Contas & Pix</span><span class="bdg" id="b-contas" style="display:none">0</span></div>
   <div class="sb-sec">Controle RTU</div>
   <div class="ni" onclick="ir('rtu_lanc',this)"><span class="ico">🏦</span><span class="lbl">Lançamentos</span><span class="bdg" id="b-rtu">0</span></div>
   <div class="ni" onclick="ir('rtu_resumo',this)"><span class="ico">📈</span><span class="lbl">Resumo Anual</span></div>
@@ -786,7 +802,7 @@ var DB=loadDB();
 function _zgDadosProntos(){return !!(DB&&Number(DB._savedAt)>0&&Array.isArray(DB.produtos));}
 // Uma lista com mais de 5 itens na última versão do servidor ficou vazia de repente.
 // Listas pequenas ficam de fora: dá para apagar todos os itens delas normalmente.
-var _ZG_PROTEGIDAS=['produtos','pag','mov','rtu','fornecedores','compras','pendencias','marketplaces','saques','gateways','gwRet','investimentos','chargebacks','cofreItens'];
+var _ZG_PROTEGIDAS=['produtos','pag','mov','rtu','fornecedores','compras','pendencias','marketplaces','saques','gateways','gwRet','investimentos','chargebacks','cofreItens','contasPJ'];
 function _zgQtd(l,k){
   if(!Array.isArray(l))return 0;
   return k==='pag'?l.reduce(function(n,mes){return n+(Array.isArray(mes)?mes.length:0);},0):l.length; // pagamentos: uma lista por mês
@@ -1019,6 +1035,9 @@ var _ZM_CFG={
       acessoV2:['Acessos','oculto'],ativo:['Ativo','sn'],login:['Login','oculto'],nome:['Nome'],paginas:['Páginas liberadas','oculto'],
       senhaEnc:['Senha','oculto'],senhaHash:['Senha','oculto']}},
     cofreItens:{nome:'Cofre',ico:'🔐',titulo:function(){return 'item';},campos:{em:['','ign'],enc:['Conteúdo','oculto'],titulo:['Título','oculto']}},
+    contasPJ:{nome:'Conta da empresa',f:1,ico:'🏛️',titulo:function(x){return x.banco;},campos:{
+      banco:['Banco'],uso:['Uso'],tipo:['Tipo'],principal:['Principal','sn'],ativa:['Ativa','sn'],titular:['Titular','oculto'],cnpj:['CNPJ','oculto'],
+      agencia:['Agência','oculto'],conta:['Número','oculto'],pix:['Chaves Pix','oculto'],obs:['Observação','oculto']}},
     cbAvisos:{nome:'Aviso de chargeback',chave:function(x){return x.id!=null?x.id:(x.processo||x.pedido);},titulo:function(x){return x.pedido?'pedido '+x.pedido:'';},campos:{}}
   },
   meses:{
@@ -1361,6 +1380,8 @@ function badges(){
   var alertas=DB.produtos.filter(function(p){return p.qty>0&&p.qty<=p.min;}).length;
   var ba=document.getElementById('b-alert');
   if(ba){ba.textContent=alertas;ba.style.display=alertas>0?'inline':'none';}
+  var bct=document.getElementById('b-contas');
+  if(bct){var nCt=_contasPJ().filter(function(c){return c.ativa!==false;}).length;bct.textContent=nCt;bct.style.display=nCt>0?'inline':'none';}
   var bgw=document.getElementById('b-gw');
   if(bgw){var gv=(DB.gwRet||[]).length?_gwVencidas().length:0;bgw.textContent=gv;bgw.style.display=gv>0?'inline':'none';}
   // Pagamentos — DB.pag nunca chega pro funcionário (dado de pagamentos da
@@ -1397,12 +1418,12 @@ function ir(tipo,arg,el){
   if(el)el.classList.add('on');
   _curPage=tipo;_curMes=arg||0;
   // 'usuarios' é sempre exclusivo do dono, nunca liberável por permissão
-  if((tipo==='usuarios'||tipo==='mensal'||tipo==='site'||tipo==='clientes_site'||tipo==='passos_pedro'||tipo==='torre'||tipo==='reembolsos'||tipo==='cofre')&&_isFuncionario()){_bloqueadoFunc();document.getElementById('ptitle').textContent='Acesso Restrito';return;}
+  if((tipo==='usuarios'||tipo==='mensal'||tipo==='site'||tipo==='clientes_site'||tipo==='passos_pedro'||tipo==='torre'||tipo==='reembolsos'||tipo==='cofre'||tipo==='contas_pj')&&_isFuncionario()){_bloqueadoFunc();document.getElementById('ptitle').textContent='Acesso Restrito';return;}
   if(!_paginaPermitida(tipo)){
     if(tipo==='dash'&&_isFuncionario()){document.getElementById('ptitle').textContent='Início';pInicioFunc();return;}
     _bloqueadoFunc();document.getElementById('ptitle').textContent='Acesso Restrito';return;
   }
-  var titulos={dash:'Dashboard',est_produtos:'Estoque — Produtos',est_fin:'Estoque — Financeiro',est_mov:'Estoque — Movimentações',est_alertas:'Estoque — Alertas',rtu_lanc:'Controle RTU — Lançamentos',rtu_resumo:'Controle RTU — Resumo Anual',notif:'Alertas & Notificações',fornecedores:'Fornecedores',compras:'Compras — Lista de Compras',pendencias:'Avisos & Pendências',marketplaces:'Marketplaces — Saldo & A Receber',gateways:'Gateways — Saldo & Retenções',investimentos:'Investimentos — Aplicações por Conta',usuarios:'Usuários & Acessos',inicio:'Início',mensal:'Resumo Mensal',chargebacks:'Chargebacks — Stark Bank',recebimentos:'Recebimentos — Stark Bank',site:'Atividade do Site — zyntraglobal.com.br',clientes_site:'Clientes no Site — quem entrou e o que fez',passos_pedro:'Passos do Pedro — tudo que ele faz no site',torre:'Torre de Comando — site, domínio, e-mail e acessos',cofre:'Cofre — anotações secretas (cifradas com seu PIN)',reembolsos:'Reembolsos — Central do site'};
+  var titulos={dash:'Dashboard',est_produtos:'Estoque — Produtos',est_fin:'Estoque — Financeiro',est_mov:'Estoque — Movimentações',est_alertas:'Estoque — Alertas',rtu_lanc:'Controle RTU — Lançamentos',rtu_resumo:'Controle RTU — Resumo Anual',notif:'Alertas & Notificações',fornecedores:'Fornecedores',compras:'Compras — Lista de Compras',pendencias:'Avisos & Pendências',marketplaces:'Marketplaces — Saldo & A Receber',gateways:'Gateways — Saldo & Retenções',investimentos:'Investimentos — Aplicações por Conta',usuarios:'Usuários & Acessos',inicio:'Início',mensal:'Resumo Mensal',chargebacks:'Chargebacks — Stark Bank',recebimentos:'Recebimentos — Stark Bank',site:'Atividade do Site — zyntraglobal.com.br',clientes_site:'Clientes no Site — quem entrou e o que fez',passos_pedro:'Passos do Pedro — tudo que ele faz no site',torre:'Torre de Comando — site, domínio, e-mail e acessos',cofre:'Cofre — anotações secretas (cifradas com seu PIN)',contas_pj:'Contas & Pix da Empresa',reembolsos:'Reembolsos — Central do site'};
   document.getElementById('ptitle').textContent=titulos[tipo]||(tipo==='pag'?'Pagamentos — '+MFULL[(arg||1)-1]+' '+ANO_G+'':tipo);
   if(tipo==='dash')pDash();
   else if(tipo==='est_produtos')pEstProdutos();
@@ -1429,6 +1450,7 @@ function ir(tipo,arg,el){
   else if(tipo==='passos_pedro')pPassosPedro();
   else if(tipo==='torre')pTorre();
   else if(tipo==='cofre')pCofre();
+  else if(tipo==='contas_pj')pContasPJ();
   else if(tipo==='inicio')pInicioFunc();
 }
 
@@ -1553,7 +1575,7 @@ function pDash(){
 
   // ── PAINEL DE BORDO: um bloco por aba do menu (clique abre a aba) ──
   var func=_isFuncionario();
-  var podeVer=function(t){if(func&&(t==='usuarios'||t==='mensal'||t==='site'||t==='clientes_site'||t==='passos_pedro'||t==='torre'||t==='reembolsos'||t==='cofre'))return false;
+  var podeVer=function(t){if(func&&(t==='usuarios'||t==='mensal'||t==='site'||t==='clientes_site'||t==='passos_pedro'||t==='torre'||t==='reembolsos'||t==='cofre'||t==='contas_pj'))return false;
     // Mesma regra de antes: a área "Dashboard" já mostra estes 7 cartões; os outros pedem a própria área.
     if(['est_produtos','pag','rtu_lanc','compras','pendencias','marketplaces','gateways'].indexOf(t)>=0)return true;
     return _paginaPermitida(t);};
@@ -1582,6 +1604,7 @@ function pDash(){
   var fornAprov=forn.filter(function(f){return f.cadStatus==='Aprovado';}).length,fornAnal=forn.filter(function(f){return f.cadStatus==='Em análise';}).length;
   var usu=DB.usuarios||[],usuAtivos=usu.filter(function(u){return u.ativo;}).length;
   var cofreN=Array.isArray(DB.cofreItens)?DB.cofreItens.length:0;
+  var ctaAt=_contasPJ().filter(function(c){return c.ativa!==false;});
   var cbTodos=DB.chargebacks||[],cbN=0,cbDefSoma=0,cbUrgN=0;
   try{var cbDef=cbTodos.filter(function(c){return _cbSituacao(c)==='defender';});cbDefSoma=_cbSoma(cbDef);
     cbN=cbDef.length+(DB.cbAvisos||[]).reduce(function(a,x){return a+(x.resolvido?0:_cbFaltamCadastrar(x));},0);
@@ -1621,6 +1644,9 @@ function pDash(){
   ]);
   h+=secao('Pagamentos Empresa',[
     tile('pag','📋',nm,R(totalPag),pagMes.length+' conta(s) no mês',pagStatus,pagLabel,"ir('pag',"+mes+")",[['Pago',R(pago),'var(--grn)'],['Pendentes',pendente,pendente?'var(--amb)':''],['Atrasados',atrasado,atrasado?'var(--red)':'']])
+  ]);
+  h+=secao('Contas da Empresa',[
+    tile('contas_pj','🏛️','Contas & Pix',ctaAt.length+' conta(s)',ctaAt.reduce(function(n,c){return n+(c.pix||[]).length;},0)+' chave(s) Pix','blu',ctaAt.length?'cadastradas':'cadastrar',nav('contas_pj'))
   ]);
   h+=secao('Controle RTU',[
     tile('rtu_lanc','🏦','Lançamentos',R(totalRtu),RTUA().filter(function(r){return r.valor;}).length+' lançamento(s) em '+ANO_G+'',rtuStatus,rtuLabel,nav('rtu_lanc'),[['Saldo',R(saldoRtu)]]),
@@ -5258,7 +5284,7 @@ function _sessaoAtual(){
 // 'usuarios' e 'mensal' são sempre só do dono.
 function _ajustarSidebarFunc(){
   var func=_isFuncionario();
-  var pode=function(t){return !func||(t!=='usuarios'&&t!=='mensal'&&t!=='site'&&t!=='clientes_site'&&t!=='passos_pedro'&&t!=='torre'&&t!=='reembolsos'&&t!=='cofre'&&_paginaPermitida(t));};
+  var pode=function(t){return !func||(t!=='usuarios'&&t!=='mensal'&&t!=='site'&&t!=='clientes_site'&&t!=='passos_pedro'&&t!=='torre'&&t!=='reembolsos'&&t!=='cofre'&&t!=='contas_pj'&&_paginaPermitida(t));};
   document.querySelectorAll('.sb .ni').forEach(function(el){
     var m=(el.getAttribute('onclick')||'').match(/ir\('([a-z_0-9]+)'/);
     // "Dashboard" é a porta do "Início" do funcionário (ir('dash') abre o Início pra ele)
@@ -6233,6 +6259,128 @@ function _torreAuto(){
     if(!document.hidden&&!_torre.carregando)_torreVerificar();
     else if(_curPage==='torre')_torreRender();
   },120000);
+}
+// ── CONTAS & PIX DA EMPRESA (21/12/2026) ──────────────
+// Bancos da empresa (PJ) e as chaves Pix de cada um. Só o dono vê: o servidor não envia
+// "contasPJ" para funcionário. Aqui não entra senha nem cartão; isso é no Cofre.
+// Cada conta: {id, banco, titular, cnpj, tipo, agencia, conta, uso, principal, ativa, obs, pix:[{tipo,chave}]}
+var CTA_TIPOS=['Conta corrente','Conta de pagamento','Poupança'];
+var PIX_TIPOS=['CNPJ','E-mail','Celular','Aleatória'];
+var _ctaBusca='';
+function _contasPJ(){return Array.isArray(DB.contasPJ)?DB.contasPJ:[];}
+function _ctaAchar(id){return _contasPJ().find(function(x){return x.id===id;});}
+function _ctaLimpo(s){return String(s||'').trim().toLowerCase();}
+// Chave comparável: o mesmo CNPJ ou celular escrito com e sem pontuação é a mesma chave.
+function _pixNorm(p){var c=_ctaLimpo(p.chave);if(p.tipo==='CNPJ')return c.replace(/[^0-9a-z]/g,'');if(p.tipo==='Celular'){var n=c.replace(/\D/g,'');return n.length>11&&n.indexOf('55')===0?n.slice(2):n;}return c;}
+// Confere o formato. Devolve o que está errado, ou '' quando está certo.
+function _pixErro(p){
+  var n=_pixNorm(p);
+  if(p.tipo==='CNPJ'&&!/^[0-9a-z]{12}\d{2}$/.test(n))return 'O CNPJ precisa ter 14 caracteres.';
+  if(p.tipo==='E-mail'&&!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(n))return 'O e-mail parece incompleto.';
+  if(p.tipo==='Celular'&&n.length!==11)return 'O celular precisa do DDD e 9 dígitos.';
+  if(p.tipo==='Aleatória'&&!/^[0-9a-f]{8}-?[0-9a-f]{4}-?[0-9a-f]{4}-?[0-9a-f]{4}-?[0-9a-f]{12}$/.test(n))return 'A chave aleatória precisa ter 32 letras e números.';
+  return '';
+}
+function _ctaTexto(c){
+  var l=[];
+  if(c.titular)l.push(c.titular);
+  if(c.cnpj)l.push('CNPJ: '+c.cnpj);
+  l.push('Banco: '+c.banco);
+  if(c.agencia)l.push('Agência: '+c.agencia);
+  if(c.conta)l.push(c.tipo+': '+c.conta);
+  (c.pix||[]).forEach(function(p){l.push('Pix ('+p.tipo+'): '+p.chave);});
+  return l.join('\n');
+}
+function ctaCopiar(id,campo,btn){
+  var c=_ctaAchar(id);if(!c)return;
+  _copiarTxt(campo==='tudo'?_ctaTexto(c):typeof campo==='number'?((c.pix||[])[campo]||{}).chave||'':c[campo]||'',btn);
+}
+function ctaBuscar(v){_ctaBusca=v;document.getElementById('cta-lista').innerHTML=_ctaLista();}
+function _ctaLista(){
+  var pal=_ctaLimpo(_ctaBusca).split(/\s+/).filter(Boolean);
+  var l=_contasPJ().filter(function(c){
+    var t=_ctaLimpo([c.banco,c.titular,c.cnpj,c.agencia,c.conta,c.uso,c.obs].concat((c.pix||[]).map(function(p){return p.tipo+' '+p.chave;})).join(' '));
+    return pal.every(function(w){return t.indexOf(w)>=0;});
+  }).sort(function(a,b){return (b.principal?1:0)-(a.principal?1:0)||(a.ativa===false?1:0)-(b.ativa===false?1:0)||String(a.banco).localeCompare(String(b.banco));});
+  if(!l.length)return '<div class="panel"><div class="empty" style="padding:30px">Nenhuma conta encontrada nessa busca.</div></div>';
+  var linha=function(c,rot,val,campo){
+    return '<div class="cta-l"><span class="cta-r">'+rot+'</span><span class="cta-v">'+_escH(val)+'</span><button class="btn bsm" onclick="ctaCopiar(\''+_escH(c.id)+'\','+campo+',this)">📋 Copiar</button></div>';
+  };
+  return '<div class="cta-g">'+l.map(function(c){
+    var id=_escH(c.id),h='<div class="panel cta-c'+(c.principal?' cta-p':'')+(c.ativa===false?' cta-off':'')+'">';
+    h+='<div class="ph" style="gap:8px;flex-wrap:wrap"><div style="flex:1;min-width:130px"><div class="cta-b">🏦 '+_escH(c.banco)+'</div>'+(c.uso?'<div class="cta-u">'+_escH(c.uso)+'</div>':'')+'</div>'+
+      (c.principal?'<span class="pill pok">⭐ Principal</span>':'')+(c.ativa===false?'<span class="pill pn">Encerrada</span>':'')+'</div>';
+    if(c.titular)h+=linha(c,'Titular',c.titular,"'titular'");
+    if(c.cnpj)h+=linha(c,'CNPJ',c.cnpj,"'cnpj'");
+    if(c.agencia)h+=linha(c,'Agência',c.agencia,"'agencia'");
+    if(c.conta)h+=linha(c,_escH(c.tipo),c.conta,"'conta'");
+    h+='<div class="cta-t">Chaves Pix ('+(c.pix||[]).length+')</div>';
+    if((c.pix||[]).length)(c.pix||[]).forEach(function(p,i){h+=linha(c,'❖ '+_escH(p.tipo),p.chave,i);});
+    else h+='<div class="cta-n">Nenhuma chave cadastrada nesta conta</div>';
+    if(c.obs)h+='<div class="cta-n">📝 '+_escH(c.obs)+'</div>';
+    return h+'<div class="cta-a"><button class="btn btnp bsm" onclick="ctaCopiar(\''+id+'\',\'tudo\',this)">📋 Copiar tudo</button><button class="btn bsm" onclick="ctaEditar(\''+id+'\')">✏️ Editar</button><button class="btn bsm" onclick="ctaExcluir(\''+id+'\')">🗑️ Excluir</button></div></div>';
+  }).join('')+'</div>';
+}
+function pContasPJ(){
+  if(_isFuncionario()){_bloqueadoFunc();return;}
+  var l=_contasPJ(),at=l.filter(function(c){return c.ativa!==false;}),pr=at.find(function(c){return c.principal;});
+  if(!l.length){
+    setPage('<div class="panel"><div class="empty" style="padding:48px 30px"><div style="font-size:32px;margin-bottom:10px">🏦</div><div style="font-size:14px;font-weight:600;color:var(--t2);margin-bottom:6px">Nenhuma conta cadastrada</div><div style="font-size:12px;color:var(--t3);margin-bottom:16px">Cadastre os bancos da empresa e as chaves Pix de cada um. Só você vê esta aba.</div><button class="btn btnp" onclick="ctaEditar()">+ Nova conta</button></div></div>');return;
+  }
+  var h='<div class="g3"><div class="card hl"><div class="lbl">Contas ativas</div><div class="val">'+at.length+'</div><div class="sub">'+(l.length-at.length)+' encerrada(s)</div></div>'+
+    '<div class="card"><div class="lbl">Chaves Pix</div><div class="val pur">'+at.reduce(function(n,c){return n+(c.pix||[]).length;},0)+'</div><div class="sub">nas contas ativas</div></div>'+
+    '<div class="card ok"><div class="lbl">Conta principal</div><div class="val grn" style="font-size:18px">'+(pr?_escH(pr.banco):'—')+'</div><div class="sub">'+(pr?_escH(pr.uso||'marcada com estrela'):'marque uma ao editar')+'</div></div></div>';
+  h+='<div class="brow"><input type="search" value="'+_escH(_ctaBusca)+'" oninput="ctaBuscar(this.value)" placeholder="🔍 Buscar banco, chave ou uso" class="cta-s"><button class="btn btnp bsm" onclick="ctaEditar()">+ Nova conta</button></div>';
+  setPage(h+'<div id="cta-lista">'+_ctaLista()+'</div><div style="font-size:11px;color:var(--t3);padding:4px 2px">🔒 Só o dono vê esta aba. Senhas de banco e cartões não entram aqui: use o Cofre.</div>');
+}
+function _ctaLinhaPix(p){
+  p=p||{tipo:'CNPJ',chave:''};
+  return '<div class="cta-px"><select>'+PIX_TIPOS.map(function(t){return '<option'+(t===p.tipo?' selected':'')+'>'+t+'</option>';}).join('')+'</select><input value="'+_escH(p.chave)+'" placeholder="Chave Pix" autocomplete="off"><button type="button" class="btn bsm" title="Tirar esta chave" onclick="this.parentNode.remove()">✕</button></div>';
+}
+function ctaEditar(id){
+  if(_isFuncionario())return;
+  var c=id?_ctaAchar(id):null;if(id&&!c)return;
+  var ult=_contasPJ()[0]||{},v=c||{titular:ult.titular,cnpj:ult.cnpj,tipo:CTA_TIPOS[0],ativa:true,principal:!_contasPJ().length,pix:[null]};
+  var cp=function(k,rot,ph){return '<div><label>'+rot+'</label><input id="ct-'+k+'" value="'+_escH(v[k])+'" placeholder="'+ph+'" autocomplete="off"></div>';};
+  var ck=function(k,rot,on){return '<label style="display:inline-flex;align-items:center;gap:6px;cursor:pointer;margin-right:18px"><input type="checkbox" id="ct-'+k+'" style="width:auto"'+(on?' checked':'')+'> '+rot+'</label>';};
+  abrirM(c?'✏️ Editar conta — '+c.banco:'🏦 Nova conta da empresa','<div class="fg f2">'+
+    cp('banco','Banco *','Ex.: Sicoob')+cp('uso','Para que usa','Ex.: receber dos marketplaces')+
+    cp('titular','Titular (razão social)','Nome da empresa')+cp('cnpj','CNPJ','00.000.000/0000-00')+
+    cp('agencia','Agência','0000')+cp('conta','Número da conta','00000-0')+
+    '<div><label>Tipo</label><select id="ct-tipo">'+CTA_TIPOS.map(function(t){return '<option'+(t===v.tipo?' selected':'')+'>'+t+'</option>';}).join('')+'</select></div>'+
+    cp('obs','Observação','Não coloque senhas aqui')+
+    '<div style="grid-column:1/-1"><label>Chaves Pix</label><div id="ct-pix">'+(v.pix||[]).map(_ctaLinhaPix).join('')+'</div><button type="button" class="btn bsm" onclick="document.getElementById(\'ct-pix\').insertAdjacentHTML(\'beforeend\',_ctaLinhaPix())">+ Outra chave</button></div>'+
+    '<div style="grid-column:1/-1">'+ck('principal','Conta principal',v.principal)+ck('ativa','Conta ativa',v.ativa!==false)+'</div>'+
+    '<div id="ct-err" style="grid-column:1/-1;color:var(--red);font-size:12px"></div></div>',function(){
+    var g=function(k){return document.getElementById('ct-'+k).value.trim();},erro=function(m){document.getElementById('ct-err').textContent=m;};
+    var d={banco:g('banco'),uso:g('uso'),titular:g('titular'),cnpj:g('cnpj'),agencia:g('agencia'),conta:g('conta'),tipo:g('tipo'),obs:g('obs'),
+      principal:document.getElementById('ct-principal').checked,ativa:document.getElementById('ct-ativa').checked};
+    if(!d.banco)return erro('Informe o banco.');
+    if(d.principal&&!d.ativa)return erro('Uma conta encerrada não pode ser a principal.');
+    d.pix=[].map.call(document.querySelectorAll('#ct-pix .cta-px'),function(e){return {tipo:e.querySelector('select').value,chave:e.querySelector('input').value.trim()};}).filter(function(p){return p.chave;});
+    for(var i=0;i<d.pix.length;i++){
+      var p=d.pix[i],m=_pixErro(p);if(m)return erro('Chave "'+p.chave+'": '+m);
+      var igual=function(q){return q.tipo===p.tipo&&_pixNorm(q)===_pixNorm(p);};
+      if(d.pix.slice(0,i).some(igual))return erro('A chave "'+p.chave+'" está repetida nesta conta.');
+      // O Pix só aceita cada chave em um banco por vez
+      var o=d.ativa&&_contasPJ().find(function(x){return x.id!==id&&x.ativa!==false&&(x.pix||[]).some(igual);});
+      if(o)return erro('A chave "'+p.chave+'" já está em '+o.banco+'. Uma chave Pix só funciona em um banco por vez.');
+    }
+    if(!Array.isArray(DB.contasPJ))DB.contasPJ=[];
+    // A lista pode ter sido trocada pela sincronização com o formulário aberto: procura de novo
+    var alvo=id?_ctaAchar(id):null;
+    if(id&&!alvo)return erro('Esta conta foi excluída em outro aparelho. Feche e cadastre de novo.');
+    if(d.principal)DB.contasPJ.forEach(function(x){if(x.id!==id&&x.principal)x.principal=false;});
+    if(alvo)Object.assign(alvo,d);else DB.contasPJ.push(Object.assign({id:'ct'+Date.now().toString(36)+Math.random().toString(36).slice(2,6)},d));
+    save();badges();fecharM();pContasPJ();
+  },true);
+}
+function ctaExcluir(id){
+  var c=_ctaAchar(id);if(!c||_isFuncionario())return;
+  abrirM('Confirmar exclusão','<div style="font-size:14px;color:var(--t2)">Excluir a conta "'+_escH(c.banco)+'" e as chaves Pix dela?<br><br>Se a conta só foi encerrada, edite e desmarque "Conta ativa": ela continua no histórico.</div>',function(){
+    DB.contasPJ=_contasPJ().filter(function(x){return x.id!==id;});
+    save();badges();fecharM();pContasPJ();
+  },false,'Excluir');
 }
 // ── COFRE — anotações secretas do dono (códigos de recuperação, chaves etc.) ──
 // Cada item: {id, titulo, enc:{salt,iv,ct}, em}. O texto fica cifrado com o PIN do
