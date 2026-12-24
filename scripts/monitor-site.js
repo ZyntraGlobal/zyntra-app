@@ -4,6 +4,7 @@
 //
 // O que confere (tudo só leitura, nada é alterado no site ou no DNS):
 //  • site no ar (WordPress respondendo) e loja mostrando produtos
+//  • visual das páginas (arquivos de estilo abrindo)
 //  • domínio nos servidores da Cloudflare (NS)
 //  • e-mails apontando pra Hostinger (MX)
 //  • assinatura DKIM dos e-mails publicada
@@ -80,6 +81,28 @@ async function dns(nome, tipo) {
   throw new Error('DNS público sem resposta');
 }
 
+const PAGINAS_VISUAL = [['/', 'inicial'], ['/produtos/', 'produtos'], ['/categoria-produto/placa-de-video/', 'placas de vídeo'], ['/monte-seu-pc/', 'Monte seu PC']];
+
+// Devolve os nomes das páginas com algum arquivo de estilo/script próprio faltando (404/410) ou vazio.
+async function visualQuebrado() {
+  const abre = new Map(); // arquivo -> promessa (cada um é baixado uma vez só)
+  const faltando = url => {
+    if (!abre.has(url)) abre.set(url, buscar(url).then(async r => r.status === 404 || r.status === 410 || (r.ok && !(await r.text()).trim())));
+    return abre.get(url);
+  };
+  const res = await Promise.all(PAGINAS_VISUAL.map(async ([p, nome]) => {
+    const r = await buscar(SITE + p);
+    if (!r.ok) throw new Error('página ' + p + ' respondeu ' + r.status);
+    const h = await r.text();
+    const css = (h.match(/<link\b[^>]*>/gi) || []).filter(t => /rel=["']?stylesheet/i.test(t)).map(t => (t.match(/href=["']([^"']+)/i) || [])[1]);
+    const js = (h.match(/<script\b[^>]*>/gi) || []).map(t => (t.match(/src=["']([^"']+)/i) || [])[1]).filter(u => u && u.includes('/litespeed/'));
+    const urls = [...new Set([...css, ...js])].filter(u => u && u.startsWith(SITE)).map(u => u.replace(/&#0?38;|&amp;/g, '&'));
+    if (!css.length) return nome;
+    return (await Promise.all(urls.map(faltando))).some(Boolean) ? nome : null;
+  }));
+  return res.filter(Boolean);
+}
+
 // Cada verificação devolve { ok: true|false, detalhe } ou lança erro (= "não deu pra conferir",
 // que não conta como falha nem como volta ao normal).
 const VERIFICACOES = [
@@ -95,6 +118,18 @@ const VERIFICACOES = [
     if (!r.ok) return { ok: false, detalhe: 'A lista de produtos respondeu com erro ' + r.status + '.' };
     const j = await r.json();
     return Array.isArray(j) && j.length ? { ok: true, detalhe: 'catálogo ok' } : { ok: false, detalhe: 'A loja respondeu sem nenhum produto publicado.' };
+  } },
+  // Visual: os arquivos de estilo (e scripts juntados) que as páginas usam precisam abrir. Em 24/12/2026
+  // eles sumiram do servidor e o site abriu só com texto e ícones gigantes. Se a própria página
+  // não puder ser lida daqui, fica "não conferido" (quem avisa é a verificação do site).
+  { id: 'visual', nome: 'Site abrindo sem o visual', voltou: 'Visual do site voltou ao normal', fn: async () => {
+    const ruins = await visualQuebrado();
+    if (!ruins.length) return { ok: true, detalhe: 'estilos ok em ' + PAGINAS_VISUAL.length + ' páginas' };
+    await new Promise(s => setTimeout(s, 20000));
+    const r = await visualQuebrado();
+    return { ok: !r.length, detalhe: r.length
+      ? 'Página sem estilo: ' + r.join(', ') + '. Para consertar: LiteSpeed Cache → Caixa de ferramentas → "Limpar tudo - Cache de CSS/JS".'
+      : 'estilos ok na segunda tentativa' };
   } },
   { id: 'ns', nome: 'Domínio saiu da Cloudflare', voltou: 'Domínio voltou para a Cloudflare', fn: async () => {
     const a = (await dns('zyntraglobal.com.br', 'NS')).filter(x => x.t === 2).map(x => x.d).sort();
@@ -164,7 +199,7 @@ async function main() {
       if (v.rede) res[v.id] = { ok: false, detalhe: 'Sem resposta do site (' + (e.name === 'AbortError' ? 'demorou demais' : e.message) + ').' };
       else res[v.id] = { erro: e.message };
     }
-    console.log(v.id.padEnd(5), res[v.id].erro ? 'NÃO CONFERIDO: ' + res[v.id].erro : (res[v.id].ok ? 'ok  ' : 'FALHA ') + res[v.id].detalhe);
+    console.log(v.id.padEnd(6), res[v.id].erro ? 'NÃO CONFERIDO: ' + res[v.id].erro : (res[v.id].ok ? 'ok  ' : 'FALHA ') + res[v.id].detalhe);
   }
   let admins = null;
   try { admins = await adminsAtuais(); console.log(admins ? 'admins ' + admins.join(', ') : 'admins (sem senha de aplicativo configurada — pulado)'); }
@@ -215,7 +250,7 @@ async function main() {
       webpush.setVapidDetails(VAPID_SUBJECT, VAPID_PUBLIC, VAPID_PRIVATE);
       if (TESTE) {
         const falhas = VERIFICACOES.filter(v => res[v.id] && res[v.id].ok === false).map(v => v.nome);
-        await enviarPush(subs, '🗼 Teste da Torre de Comando', falhas.length ? 'Teste ok. Agora com problema: ' + falhas.join(', ') + '.' : 'Teste ok — site, loja, domínio, e-mail, DKIM e envio de e-mails normais. Você será avisado aqui se algo mudar.', 'zyntra-monitor-teste');
+        await enviarPush(subs, '🗼 Teste da Torre de Comando', falhas.length ? 'Teste ok. Agora com problema: ' + falhas.join(', ') + '.' : 'Teste ok — site, loja, visual, domínio, e-mail, DKIM e envio de e-mails normais. Você será avisado aqui se algo mudar.', 'zyntra-monitor-teste');
       }
       for (const a of avisos) await enviarPush(subs, a.t, a.b, a.tag);
     }
