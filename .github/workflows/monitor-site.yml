@@ -15,6 +15,10 @@ on:
         description: 'Mandar uma notificação de teste agora'
         type: boolean
         default: false
+      promo:
+        description: 'Testar a conferência da promoção, sem avisar (natal, fora ou start)'
+        required: false
+        default: ''
 
 concurrency:
   group: monitor-site
@@ -23,7 +27,7 @@ concurrency:
 jobs:
   vigiar:
     runs-on: ubuntu-latest
-    timeout-minutes: 8
+    timeout-minutes: 12
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -40,3 +44,15 @@ jobs:
           WP_MONITOR_APP_PASSWORD: ${{ secrets.WP_MONITOR_APP_PASSWORD }}
           TESTE: ${{ github.event.inputs.teste == 'true' && '1' || '0' }}
         run: node scripts/monitor-site.js
+      # Troca das promoções (26/12, 02/01 e 16/01): fora dessas datas não faz nada.
+      # Nunca derruba o monitor. Depois de 17/01/2027 pode apagar este passo.
+      - name: Conferir a troca da promoção
+        if: always()
+        continue-on-error: true
+        timeout-minutes: 4
+        env:
+          VAPID_PUBLIC_KEY: ${{ secrets.VAPID_PUBLIC_KEY }}
+          VAPID_PRIVATE_KEY: ${{ secrets.VAPID_PRIVATE_KEY }}
+          GH_DATA_TOKEN: ${{ secrets.GH_DATA_TOKEN }}
+          PROMO_TESTE: ${{ github.event.inputs.promo }}
+        run: node scripts/conferir-promo.js
